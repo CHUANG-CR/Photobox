@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的攝影作品集</title>
+  <style>
+    :root { --bg: #121418; --card: #1b1f26; --text: #eef1f5; --muted: #9aa4b2; --accent: #f5b942; --tag: #2a313d; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); }
+    header { max-width: 1280px; margin: 0 auto; padding: 32px 24px 16px; border-bottom: 1px solid #262c36; }
+    header h1 { margin: 0 0 6px; font-size: 1.8rem; }
+    header p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid #262c36; display: flex; flex-direction: column; }
+    .thumb-wrap { aspect-ratio: 4 / 3; background: #0b0d10; overflow: hidden; cursor: zoom-in; }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; display: block; }
+    .thumb-wrap:hover img { transform: scale(1.03); }
+    .meta { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .title-row h2 { margin: 0; font-size: 1.05rem; font-weight: 600; word-break: break-word; }
+    .stars { color: var(--accent); font-size: 0.95rem; white-space: nowrap; }
+    .sub { color: var(--muted); font-size: 0.8rem; }
+    .exif { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.78rem; color: #c7d0dc; background: #14181e; padding: 6px 8px; border-radius: 6px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .tag { background: var(--tag); color: #cbd5e1; font-size: 0.76rem; padding: 2px 8px; border-radius: 999px; }
+    .note { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.5; color: #dbe2ea; }
+    #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px; z-index: 99; cursor: zoom-out; }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 92vw; max-height: 80vh; border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); }
+    #lb-cap { margin-top: 14px; text-align: center; color: #e2e8f0; font-size: 0.95rem; }
+    #lb-exif { margin-top: 4px; color: var(--muted); font-family: ui-monospace, monospace; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>我的攝影作品集</h1>
+    <p>共收錄 9 張作品 · 更新時間：2026-12-13 16:15 · 點擊照片可放大檢視原圖</p>
+  </header>
+  <main>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-08/IMG_0250.JPG" data-title="聖誕彩繪" data-exif="Canon EOS R50 · 45 mm · f/6.3 · 1/80s · ISO 4000" onclick="openLightbox(this)">
+          <img src="2026-12-08/IMG_0250.JPG" alt="聖誕彩繪" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>聖誕彩繪</h2>
+            <span class="stars">★★</span>
+          </div>
+          <div class="sub">2026-12-08 20:42 · IMG_0250.JPG</div>
+          <div class="exif">Canon EOS R50 · 45 mm · f/6.3 · 1/80s · ISO 4000</div>
+          <div class="tags"><span class="tag">#夜拍</span></div>
+          <p class="note">南紡購物中心</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-05/IMG_0188.JPG" data-title="Cos明日香" data-exif="Canon EOS R50 · 32 mm · f/5.6 · 1/100s · ISO 3200" onclick="openLightbox(this)">
+          <img src="2026-12-05/IMG_0188.JPG" alt="Cos明日香" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>Cos明日香</h2>
+            <span class="stars">★★★</span>
+          </div>
+          <div class="sub">2026-12-05 17:46 · IMG_0188.JPG</div>
+          <div class="exif">Canon EOS R50 · 32 mm · f/5.6 · 1/100s · ISO 3200</div>
+          <div class="tags"><span class="tag">#人像</span></div>
+          <p class="note">大港橋</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-05/IMG_0187.JPG" data-title="Cos明日香" data-exif="Canon EOS R50 · 25 mm · f/5.0 · 1/80s · ISO 1600" onclick="openLightbox(this)">
+          <img src="2026-12-05/IMG_0187.JPG" alt="Cos明日香" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>Cos明日香</h2>
+            <span class="stars">★★★★★</span>
+          </div>
+          <div class="sub">2026-12-05 17:46 · IMG_0187.JPG</div>
+          <div class="exif">Canon EOS R50 · 25 mm · f/5.0 · 1/80s · ISO 1600</div>
+          <div class="tags"><span class="tag">#人像</span></div>
+          <p class="note">大港橋</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-05/IMG_0173.JPG" data-title="巡防救難艦：連江艦" data-exif="Canon EOS R50 · 45 mm · f/6.3 · 1/200s · ISO 800" onclick="openLightbox(this)">
+          <img src="2026-12-05/IMG_0173.JPG" alt="巡防救難艦：連江艦" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>巡防救難艦：連江艦</h2>
+            <span class="stars">★★★★</span>
+          </div>
+          <div class="sub">2026-12-05 17:18 · IMG_0173.JPG</div>
+          <div class="exif">Canon EOS R50 · 45 mm · f/6.3 · 1/200s · ISO 800</div>
+          <div class="tags"><span class="tag">#街拍</span></div>
+          <p class="note">高雄港</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-05/IMG_0168.JPG" data-title="輕軌慢行" data-exif="Canon EOS R50 · 30 mm · f/5.6 · 1/125s · ISO 500" onclick="openLightbox(this)">
+          <img src="2026-12-05/IMG_0168.JPG" alt="輕軌慢行" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>輕軌慢行</h2>
+            <span class="stars">★★★★★</span>
+          </div>
+          <div class="sub">2026-12-05 17:12 · IMG_0168.JPG</div>
+          <div class="exif">Canon EOS R50 · 30 mm · f/5.6 · 1/125s · ISO 500</div>
+          <div class="tags"><span class="tag">#街拍</span></div>
+          <p class="note">駁二大義站</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-12-03/IMG_0156.JPG" data-title="藍曬圖彩繪" data-exif="Canon EOS R50 · 22 mm · f/5.0 · 1/80s · ISO 3200" onclick="openLightbox(this)">
+          <img src="2026-12-03/IMG_0156.JPG" alt="藍曬圖彩繪" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>藍曬圖彩繪</h2>
+            <span class="stars">★★★★</span>
+          </div>
+          <div class="sub">2026-12-03 19:43 · IMG_0156.JPG</div>
+          <div class="exif">Canon EOS R50 · 22 mm · f/5.0 · 1/80s · ISO 3200</div>
+          <div class="tags"><span class="tag">#夜拍</span></div>
+          <p class="note">藍曬圖文創園區</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-11-17/IMG_0099.JPG" data-title="MY 150" data-exif="Canon EOS R50 · 24 mm · f/5.0 · 1/20s · ISO 6400" onclick="openLightbox(this)">
+          <img src="2026-11-17/IMG_0099.JPG" alt="MY 150" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>MY 150</h2>
+            <span class="stars">★★★★</span>
+          </div>
+          <div class="sub">2026-11-17 22:51 · IMG_0099.JPG</div>
+          <div class="exif">Canon EOS R50 · 24 mm · f/5.0 · 1/20s · ISO 6400</div>
+          <div class="tags"><span class="tag">#夜拍</span></div>
+          <p class="note">神農街</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-11-17/IMG_0084.JPG" data-title="步行街路燈" data-exif="Canon EOS R50 · 22 mm · f/5.0 · 1/80s · ISO 1250" onclick="openLightbox(this)">
+          <img src="2026-11-17/IMG_0084.JPG" alt="步行街路燈" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>步行街路燈</h2>
+            <span class="stars">★★★★</span>
+          </div>
+          <div class="sub">2026-11-17 22:35 · IMG_0084.JPG</div>
+          <div class="exif">Canon EOS R50 · 22 mm · f/5.0 · 1/80s · ISO 1250</div>
+          <div class="tags"><span class="tag">#夜拍</span></div>
+          <p class="note">神農街</p>
+        </div>
+      </article>
+      <article class="card">
+        <div class="thumb-wrap" data-src="2026-11-17/IMG_0032.JPG" data-title="機車抓拍" data-exif="Canon EOS R50 · 34 mm · f/5.6 · 1/20s · ISO 6400" onclick="openLightbox(this)">
+          <img src="2026-11-17/IMG_0032.JPG" alt="機車抓拍" loading="lazy">
+        </div>
+        <div class="meta">
+          <div class="title-row">
+            <h2>機車抓拍</h2>
+            <span class="stars">★★★</span>
+          </div>
+          <div class="sub">2026-11-17 20:50 · IMG_0032.JPG</div>
+          <div class="exif">Canon EOS R50 · 34 mm · f/5.6 · 1/20s · ISO 6400</div>
+          <div class="tags"><span class="tag">#夜拍</span></div>
+          <p class="note">臺南市中西區圖書館</p>
+        </div>
+      </article>
+  </main>
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lb-img" src="" alt="">
+    <div id="lb-cap"></div>
+    <div id="lb-exif"></div>
+  </div>
+  <script>
+    function openLightbox(el) {
+      document.getElementById('lb-img').src = el.dataset.src;
+      document.getElementById('lb-cap').textContent = el.dataset.title;
+      document.getElementById('lb-exif').textContent = el.dataset.exif;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') document.getElementById('lightbox').classList.remove('open');
+    });
+  </script>
+</body>
+</html>
