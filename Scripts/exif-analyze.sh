@@ -7,7 +7,6 @@ echo "=== EXIF 拍攝習慣分析與篩選 ==="
 echo "目標目錄：$WORK_DIR"
 echo ""
 check_workdir || exit 1
-require_exiftool || exit 1
 
 echo "  1. 瀏覽全部照片拍攝參數總表（時間 / 焦段 / 光圈 / 快門 / ISO / 構圖）"
 echo "  2. 拍攝習慣統計儀表板（ISO 區間、焦段、光圈 ASCII 長條圖與橫直圖比例）"
@@ -23,11 +22,7 @@ if [[ ! "$mode" =~ ^[1-3]$ ]]; then
     exit 1
 fi
 
-exif_data="$(exiftool -q -q -r -f -T -ext jpg -ext jpeg \
-    -d "%Y-%m-%d %H:%M" \
-    -FileName -DateTimeOriginal -Model -FocalLength -FNumber \
-    -ExposureTime -ISO -ImageWidth -ImageHeight -Orientation \
-    "$WORK_DIR" 2>/dev/null)"
+exif_data="$(read_exif_records "$WORK_DIR" "hm" | awk -F'\t' '{print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 "\t" $9 "\t" $10 "\t" $11}')"
 
 if [ -z "$exif_data" ]; then
     echo ""

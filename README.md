@@ -43,7 +43,10 @@ Photobox/
 
 ## 快速開始
 
-### 1. 安裝相依套件
+### 1. 相依套件（選配）
+核心功能（心得庫、EXIF 讀取與習慣分析、自動時間校準、網頁相簿更新）皆內建純 Shell (`dd + od + awk`) JPG/EXIF 解析器，**免安裝外部套件即可直接執行**（支援 Linux 與 FreeBSD）。
+
+若需在個人主機啟用自動縮圖或加速大量照片掃描，可選裝：
 ```bash
 sudo apt update && sudo apt install -y libimage-exiftool-perl python3-pil
 ```

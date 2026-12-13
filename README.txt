@@ -20,7 +20,8 @@ Photobox 是一個為個人攝影作品設計的互動式 Shell 管理系統，�
 ~/final-proj/
   photobox.sh                主程式：互動式主選單、環境變數匯出、啟動自動任務
   Library/
-    utils.sh                 共用函式庫：目錄與套件檢查、字元驗證、HTML/URL 編碼、
+    utils.sh                 共用函式庫：目錄檢查、內建純 Shell (dd+od+awk) JPG/EXIF
+                             二進位解析器、字元驗證、HTML/URL 編碼、
                              UTF-8 中文置中自動對齊表格排版 (print_centered_table)
   Scripts/
     optimize-photos.sh       啟動自動任務：長邊超過 1920px 的 JPG 自動等比例壓縮
@@ -57,10 +58,12 @@ Photobox 是一個為個人攝影作品設計的互動式 Shell 管理系統，�
    的個人攝影作品集網頁。
 
 
-四、環境需求與安裝方式
+四、環境需求（免額外安裝套件即可執行）
 ----------------------------------------------------------------------
-需安裝 exiftool（讀取 EXIF）與 python3-pil（自動縮圖，選配）：
+核心功能（心得庫、EXIF 拍攝習慣分析、時間校準、靜態網頁相簿）皆可直接使用
+系統內建的 Bash、awk、od、dd、find、touch 執行，無須安裝任何第三方套件。
 
+選配加速／縮圖套件（若於個人 Ubuntu 主機使用可安裝）：
   sudo apt update
   sudo apt install -y libimage-exiftool-perl python3-pil
 

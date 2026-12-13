@@ -7,7 +7,7 @@ JPEG_QUALITY="${PHOTOBOX_JPEG_QUALITY:-85}"
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] && [ -w "$WORK_DIR" ] || { echo "目錄無法讀寫"; exit 0; }
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import PIL" >/dev/null 2>&1; then
-    echo "略過（需安裝 python3-pil）"
+    echo "略過（環境無 Pillow，不影響其他功能）"
     exit 0
 fi
 

@@ -3,16 +3,12 @@
 [ -n "$LIBRARY_DIR" ] && [ -f "$LIBRARY_DIR/utils.sh" ] && source "$LIBRARY_DIR/utils.sh"
 
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] || { echo "目錄無法讀取"; exit 0; }
-if ! command -v exiftool >/dev/null 2>&1; then
-    echo "略過（未安裝 exiftool）"
-    exit 0
-fi
 
 updated=0
 matched=0
 total=0
 
-while IFS=$'\t' read -r dir fn exif_ts; do
+while IFS=$'\t' read -r dir fn exif_ts _rest; do
     [ -z "$dir" ] && continue
     filepath="${dir}/${fn}"
     total=$((total + 1))
@@ -31,8 +27,7 @@ while IFS=$'\t' read -r dir fn exif_ts; do
     if touch -t "$exif_ts" -- "$filepath" 2>/dev/null; then
         updated=$((updated + 1))
     fi
-done < <(exiftool -q -q -r -f -T -ext jpg -ext jpeg \
-    -d "%Y%m%d%H%M.%S" -Directory -FileName -DateTimeOriginal "$WORK_DIR" 2>/dev/null)
+done < <(read_exif_records "$WORK_DIR" "touch")
 
 if [ "$total" -eq 0 ]; then
     echo "無照片"

@@ -18,8 +18,8 @@ SYNC_STATUS="$("$SCRIPT_DIR/fix-time.sh")"
 
 show_menu() {
     clear
-    local exif_status="已就緒"
-    command -v exiftool >/dev/null 2>&1 || exif_status="未安裝 (sudo apt install libimage-exiftool-perl)"
+    local exif_status="exiftool"
+    command -v exiftool >/dev/null 2>&1 || exif_status="內建純 Shell 解析器（免安裝）"
 
     local jpg_cnt
     jpg_cnt="$(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l | tr -d ' ')"

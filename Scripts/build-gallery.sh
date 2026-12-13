@@ -88,24 +88,13 @@ if [ -s "$META_DB" ]; then
 fi
 
 records=()
-if command -v exiftool >/dev/null 2>&1; then
-    while IFS=$'\t' read -r dir fn dt model fl fnum exp iso; do
-        [ -z "$dir" ] && continue; src="${dir}/${fn}"
-        if [ "$dt" = "-" ] || [ -z "$dt" ]; then
-            dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
-        fi
-        records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
-    done < <(exiftool -q -q -r -f -T -ext jpg -ext jpeg \
-        -d "%Y-%m-%d %H:%M" \
-        -Directory -FileName -DateTimeOriginal -Model -FocalLength -FNumber -ExposureTime -ISO \
-        "$WORK_DIR" 2>/dev/null)
-else
-    while IFS= read -r -d '' src; do
-        fn="$(basename -- "$src")"
+while IFS=$'\t' read -r dir fn dt model fl fnum exp iso _w _h _orient; do
+    [ -z "$dir" ] && continue; src="${dir}/${fn}"
+    if [ "$dt" = "-" ] || [ -z "$dt" ]; then
         dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
-        records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t-\t-\t-\t-\t-')
-    done < <(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0)
-fi
+    fi
+    records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
+done < <(read_exif_records "$WORK_DIR" "hm")
 
 if [ "${#records[@]}" -eq 0 ]; then
     echo ""
