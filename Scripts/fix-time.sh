@@ -1,5 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 子程式：啟動時自動依 EXIF 拍攝時間校準檔案系統修改時間 (mtime)
+[ -n "$LIBRARY_DIR" ] && [ -f "$LIBRARY_DIR/utils.sh" ] && source "$LIBRARY_DIR/utils.sh"
 
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] || { echo "目錄無法讀取"; exit 0; }
 if ! command -v exiftool >/dev/null 2>&1; then
@@ -20,8 +21,7 @@ while IFS=$'\t' read -r dir fn exif_ts; do
         continue
     fi
 
-    cur_epoch="$(stat -c '%Y' -- "$filepath" 2>/dev/null)"
-    cur_ts="$(date -d "@$cur_epoch" '+%Y%m%d%H%M.%S' 2>/dev/null)"
+    cur_ts="$(file_mtime_fmt "$filepath" '%Y%m%d%H%M.%S')"
 
     if [ "$cur_ts" = "$exif_ts" ]; then
         matched=$((matched + 1))

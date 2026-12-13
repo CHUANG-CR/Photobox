@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 子程式：EXIF 拍攝參數總覽、習慣分析（ASCII 長條圖）與條件篩選
 source "$LIBRARY_DIR/utils.sh"
 

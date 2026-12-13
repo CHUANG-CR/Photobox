@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 子程式：照片標籤、評分與拍攝心得資料庫管理 (CRUD)
 source "$LIBRARY_DIR/utils.sh"
 
@@ -34,7 +34,7 @@ case "$op" in
         else
             print_table < "$META_DB"
             echo ""
-            echo "共 $(wc -l < "$META_DB") 筆紀錄。"
+            echo "共 $(wc -l < "$META_DB" | tr -d ' ') 筆紀錄。"
         fi
         ;;
     2)

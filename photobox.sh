@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 主程式：個人攝影整理、EXIF 分析與作品集系統 (photobox)
 
 export BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -22,7 +22,7 @@ show_menu() {
     command -v exiftool >/dev/null 2>&1 || exif_status="未安裝 (sudo apt install libimage-exiftool-perl)"
 
     local jpg_cnt
-    jpg_cnt="$(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
+    jpg_cnt="$(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l | tr -d ' ')"
 
     echo "=========================================================="
     echo "       個人攝影整理、EXIF 分析與作品集系統 (photobox)"

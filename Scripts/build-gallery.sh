@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 子程式：更新或建立整合 EXIF 參數與心得庫的靜態網頁相簿 (index.html)
 source "$LIBRARY_DIR/utils.sh"
 
@@ -92,8 +92,7 @@ if command -v exiftool >/dev/null 2>&1; then
     while IFS=$'\t' read -r dir fn dt model fl fnum exp iso; do
         [ -z "$dir" ] && continue; src="${dir}/${fn}"
         if [ "$dt" = "-" ] || [ -z "$dt" ]; then
-            epoch="$(stat -c '%Y' -- "$src" 2>/dev/null)"
-            dt="$(date -d "@$epoch" '+%Y-%m-%d %H:%M' 2>/dev/null)"
+            dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
         fi
         records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
     done < <(exiftool -q -q -r -f -T -ext jpg -ext jpeg \
@@ -103,8 +102,7 @@ if command -v exiftool >/dev/null 2>&1; then
 else
     while IFS= read -r -d '' src; do
         fn="$(basename -- "$src")"
-        epoch="$(stat -c '%Y' -- "$src" 2>/dev/null)"
-        dt="$(date -d "@$epoch" '+%Y-%m-%d %H:%M' 2>/dev/null)"
+        dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
         records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t-\t-\t-\t-\t-')
     done < <(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0)
 fi
@@ -118,7 +116,7 @@ fi
 
 mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -r)
 
-tmp_cards="$(mktemp)"
+tmp_cards="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
 included=0
 
 for rec in "${sorted_records[@]}"; do
@@ -211,7 +209,7 @@ fi
 gen_time="$(date '+%Y-%m-%d %H:%M')"
 
 if [ "$is_update" -eq 1 ]; then
-    tmp_out="$(mktemp)"
+    tmp_out="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
     summary_text="共收錄 ${included} 張作品 · 更新時間：${gen_time} · 點擊照片可放大檢視原圖"
     if NEW_TITLE="$esc_gtitle" NEW_SUMMARY="$summary_text" CARDS_FILE="$tmp_cards" awk '
         BEGIN {

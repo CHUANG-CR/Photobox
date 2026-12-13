@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 共用驗證與文字處理函式庫
 
 check_workdir() {
@@ -121,6 +121,22 @@ print_centered_table() {
         }
         print_border()
     }'
+}
+
+# 跨平台取得檔案修改時間（相容 Linux GNU 與 FreeBSD/macOS）
+file_mtime_fmt() {
+    local path="$1"
+    local fmt="$2"
+    case "$(uname -s)" in
+        FreeBSD|Darwin|OpenBSD|NetBSD)
+            stat -f '%Sm' -t "$fmt" -- "$path" 2>/dev/null
+            ;;
+        *)
+            local epoch
+            epoch="$(stat -c '%Y' -- "$path" 2>/dev/null)"
+            [ -n "$epoch" ] && date -d "@$epoch" "+$fmt" 2>/dev/null
+            ;;
+    esac
 }
 
 pause_screen() {

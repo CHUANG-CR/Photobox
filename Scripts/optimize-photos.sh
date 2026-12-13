@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 子程式：啟動時自動將超過長邊上限的 JPG 照片縮小最佳化並覆蓋舊原檔（保留 EXIF）
 
 MAX_EDGE="${PHOTOBOX_MAX_EDGE:-1920}"
