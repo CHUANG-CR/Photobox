@@ -2,11 +2,11 @@
 # 主程式：個人攝影整理、EXIF 分析與作品集系統 (photobox)
 
 export BASE_DIR="$(cd "$(dirname "$0")" && pwd)"
-export LIBRARY_DIR="$BASE_DIR/library"
-export SCRIPT_DIR="$BASE_DIR/scripts"
-export DATA_DIR="$BASE_DIR/data"
+export LIBRARY_DIR="$BASE_DIR/Library"
+export SCRIPT_DIR="$BASE_DIR/Scripts"
+export DATA_DIR="$BASE_DIR/Data"
 export META_DB="$DATA_DIR/photo-meta.db"
-export WORK_DIR="$BASE_DIR/gallery"
+export WORK_DIR="$BASE_DIR/Gallery"
 
 mkdir -p "$DATA_DIR" "$WORK_DIR"
 touch "$META_DB"
