@@ -93,7 +93,10 @@ while IFS=$'\t' read -r dir fn dt model fl fnum exp iso _w _h _orient; do
     if [ "$dt" = "-" ] || [ -z "$dt" ]; then
         dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
     fi
-    records+=("${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
+    rating="${m_rating[$fn]:-0}"
+    records+=("${rating}"$'\t'"${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
+
+
 done < <(read_exif_records "$WORK_DIR" "hm")
 
 if [ "${#records[@]}" -eq 0 ]; then
@@ -103,13 +106,15 @@ if [ "${#records[@]}" -eq 0 ]; then
     exit 0
 fi
 
-mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -r)
+mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k1,1nr -k2,2r)
+
 
 tmp_cards="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
 included=0
 
 for rec in "${sorted_records[@]}"; do
-    IFS=$'\t' read -r dt src fn model fl fnum exp iso <<< "$rec"
+    IFS=$'\t' read -r rating dt src fn model fl fnum exp iso <<< "$rec"
+
 
     rating="${m_rating[$fn]:-0}"
     tags="${m_tags[$fn]}"
