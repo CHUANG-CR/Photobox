@@ -16,12 +16,12 @@ read -r -p "請選擇操作 [0-4]: " op
 
 print_table() {
     {
-        printf '檔名\t星等\t標籤\t作品標題\t拍攝心得\n'
+        printf '檔名\t星等\t標籤\t作品標題\t拍攝地點\n'
         awk -F'|' '
         NF > 0 {
             stars = ""
             for (i = 1; i <= $3; i++) stars = stars "*"
-            printf "%s\t%s\t%s\t%s\t%s\n", $1, stars, $4, $2, $5
+            printf "%s\t%-5s\t%s\t%s\t%s\n", $1, stars, $4, $2, $5
         }'
     } | print_centered_table
 }
@@ -96,7 +96,7 @@ case "$op" in
         done
 
         while true; do
-            read -r -p "分類標籤（多標籤以逗號分隔，例: 街拍,夜拍）: " tags
+            read -r -p "分類標籤（多標籤以逗號分隔，例: 建築,夜拍）: " tags
             tags="${tags:-$old_tags}"
             tags="${tags:-未分類}"
             if is_safe_field "$tags"; then break; fi
@@ -104,7 +104,7 @@ case "$op" in
         done
 
         while true; do
-            read -r -p "拍攝心得 / 地點備註（可留白）: " note
+            read -r -p "拍攝地點備註（可留白）: " note
             note="${note:-$old_note}"
             if is_safe_field "$note"; then break; fi
             echo "[錯誤] 心得不可包含 '|' 字元。"
@@ -125,7 +125,7 @@ case "$op" in
             pause_screen
             exit 0
         fi
-        echo "  1. 依關鍵字查詢（搜尋檔名、標題、標籤與心得）"
+        echo "  1. 依關鍵字查詢（搜尋檔名、標題、標籤與地點）"
         echo "  2. 依最低星等篩選（例：列出 4 星以上精選）"
         read -r -p "請選擇查詢方式 [1-2]: " qmode
         echo ""

@@ -22,7 +22,7 @@ if [[ ! "$mode" =~ ^[1-3]$ ]]; then
     exit 1
 fi
 
-exif_data="$(read_exif_records "$WORK_DIR" "hm" | awk -F'\t' '{print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 "\t" $9 "\t" $10 "\t" $11}')"
+exif_data="$(read_exif_records "$WORK_DIR" "hm" | awk -F'\t' '{print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 "\t" $9 "\t" $10 "\t" $11}' | LC_ALL=C sort -t$'\t' -k1,1)"
 
 if [ -z "$exif_data" ]; then
     echo ""
