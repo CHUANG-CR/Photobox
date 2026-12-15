@@ -112,6 +112,7 @@ case "$op" in
 
         awk -F'|' -v fn="$fname" '$1 != fn' "$META_DB" > "${META_DB}.tmp"
         printf '%s|%s|%s|%s|%s\n' "$fname" "$title" "$rating" "$tags" "$note" >> "${META_DB}.tmp"
+        LC_ALL=C sort -t'|' -k1,1 "${META_DB}.tmp" -o "${META_DB}.tmp"
         mv "${META_DB}.tmp" "$META_DB"
 
         echo ""
