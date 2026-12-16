@@ -7,7 +7,7 @@
 ## 核心功能
 
 ### 啟動時自動執行
-* **自動縮圖最佳化（`Scripts/optimize-photos.sh`）**：遞迴檢查 `Gallery/` 內長邊超過 `1920px` 的 `.JPG` / `.JPEG`，以 Pillow 高品質等比例縮小（LANCZOS、漸進式 JPEG）並在體積確實縮減時覆蓋原檔（保留完整 EXIF 與 ICC 色彩設定檔，已縮過的照片不重複壓縮；未安裝 Pillow 時自動略過）。
+* **自動縮圖最佳化（`Scripts/optimize-photos.sh`）**：遞迴檢查 `Gallery/` 內長邊超過 `2560px` 的 `.JPG` / `.JPEG`，以 Pillow 高品質等比例縮小（LANCZOS、品質 `92`、`4:4:4` 無色度降採樣、漸進式 JPEG）並在體積確實縮減時覆蓋原檔（保留完整 EXIF 與 ICC 色彩設定檔，已縮過的照片不重複壓縮；未安裝 Pillow 時自動略過）。
 * **自動清除 GPS 定位（`Scripts/strip-gps.sh`）**：遞迴偵測含 GPS 座標或定位資訊的照片，透過 `exiftool` 無損移除 EXIF／XMP 內的 GPS 標籤（不重新壓縮畫質，保留拍攝時間、曝光參數、機身與檔案 `mtime`；未安裝 `exiftool` 時自動略過）。
 * **自動時間軸校準（`Scripts/fix-time.sh`）**：若照片缺少或含有無效的 EXIF 拍攝時間，會自動嘗試從 `IMG_YYYYMMDD_HHMMSS*` 格式檔名提取時間並透過 `exiftool` 回寫 `DateTimeOriginal` 與 `CreateDate`；接著依有效拍攝時間透過 `touch -t` 同步校準檔案系統修改時間（`mtime`）。
 
@@ -69,14 +69,14 @@ chmod +x photobox.sh Scripts/*.sh
 #### 環境變數設定（選用）
 | 環境變數 | 預設值 | 說明 |
 | --- | --- | --- |
-| `PHOTOBOX_MAX_EDGE` | `1920` | 自動縮圖的長邊像素上限 |
-| `PHOTOBOX_JPEG_QUALITY` | `85` | 自動縮圖輸出的 JPEG 壓縮品質 |
+| `PHOTOBOX_MAX_EDGE` | `2560` | 自動縮圖的長邊像素上限 |
+| `PHOTOBOX_JPEG_QUALITY` | `92` | 自動縮圖輸出的 JPEG 壓縮品質 |
 | `PHOTOBOX_KEEP_GPS` | `0` | 設為 `1` 時停用啟動自動清除 GPS 定位 |
 | `PHOTOBOX_FORCE_BUILTIN_EXIF` | `0` | 設為 `1` 時強制使用內建純 Shell EXIF 解析器 |
 
 範例：
 ```bash
-PHOTOBOX_MAX_EDGE=2560 PHOTOBOX_JPEG_QUALITY=90 ./photobox.sh
+PHOTOBOX_MAX_EDGE=3840 PHOTOBOX_JPEG_QUALITY=92 ./photobox.sh
 ```
 
 ### 4. 部署至 GitHub Pages

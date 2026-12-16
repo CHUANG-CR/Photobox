@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # 子程式：啟動時自動將超過長邊上限的 JPG 照片縮小最佳化並覆蓋舊原檔（保留 EXIF）
 
-MAX_EDGE="${PHOTOBOX_MAX_EDGE:-1920}"
-JPEG_QUALITY="${PHOTOBOX_JPEG_QUALITY:-85}"
+MAX_EDGE="${PHOTOBOX_MAX_EDGE:-2560}"
+JPEG_QUALITY="${PHOTOBOX_JPEG_QUALITY:-92}"
 
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] && [ -w "$WORK_DIR" ] || { echo "目錄無法讀寫"; exit 0; }
 
@@ -50,6 +50,7 @@ for root, _, files in os.walk(work_dir):
                 save_kw = {
                     "format": "JPEG",
                     "quality": quality,
+                    "subsampling": 0,
                     "optimize": True,
                     "progressive": True,
                 }
