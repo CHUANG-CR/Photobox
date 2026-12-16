@@ -14,6 +14,7 @@ touch "$META_DB"
 trap 'echo ""; echo "[提示] 偵測到中斷訊號，請輸入 0 安全離開系統。"' INT
 
 OPTIMIZE_STATUS="$("$SCRIPT_DIR/optimize-photos.sh")"
+GPS_STATUS="$("$SCRIPT_DIR/strip-gps.sh")"
 SYNC_STATUS="$("$SCRIPT_DIR/fix-time.sh")"
 
 show_menu() {
@@ -30,11 +31,12 @@ show_menu() {
     echo "  目標目錄：$WORK_DIR"
     echo "  JPG 數量：$jpg_cnt 張 | EXIF 引擎：$exif_status"
     echo "  自動壓縮：$OPTIMIZE_STATUS"
+    echo "  定位清除：$GPS_STATUS"
     echo "  時間校準：$SYNC_STATUS"
     echo "----------------------------------------------------------"
-    echo "  1. 照片標籤、評分與心得庫（新增 / 查詢 / 修改 / 刪除）"
+    echo "  1. 照片標籤、評分與資訊欄（新增 / 查詢 / 修改 / 刪除）"
     echo "  2. 拍攝習慣分析與篩選（參數表 / ASCII 長條圖 / 條件篩選）"
-    echo "  3. 更新靜態網頁相簿（整合 EXIF 參數、星等篩選與心得）"
+    echo "  3. 更新靜態網頁相簿（整合 EXIF 參數、星等篩選與資訊欄）"
     echo "  0. 離開系統"
     echo "=========================================================="
 }

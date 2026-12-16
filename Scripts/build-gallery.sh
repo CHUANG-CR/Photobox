@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 子程式：更新或建立整合 EXIF 參數與心得庫的靜態網頁相簿 (index.html)
+# 子程式：更新或建立整合 EXIF 參數與資訊欄的靜態網頁相簿 (index.html)
 source "$LIBRARY_DIR/utils.sh"
 
 clear
@@ -43,8 +43,8 @@ fi
 echo ""
 echo "請選擇要收錄的照片範圍："
 echo "  1. 全部照片"
-echo "  2. 僅收錄心得庫中「指定星等以上」的精選照片"
-echo "  3. 僅收錄心得庫中包含「特定標籤」的照片"
+echo "  2. 僅收錄資訊欄中「指定星等以上」的精選照片"
+echo "  3. 僅收錄資訊欄中包含「特定標籤」的照片"
 echo "  0. 返回主選單"
 read -r -p "請選擇 [0-3]: " filter_mode
 
