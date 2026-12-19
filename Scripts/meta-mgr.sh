@@ -252,7 +252,7 @@ case "$op" in
         fi
         print_table < "$META_DB"
         echo ""
-        read -r -p "請輸入欲刪除紀錄的照片檔名（例: IMG_0156.JPG）: " del_fn
+        read -r -p "請輸入欲刪除紀錄的照片檔名（例: R50-01.JPG）: " del_fn
         if ! awk -F'|' -v fn="$del_fn" '$1 == fn { f=1; exit } END { exit !f }' "$META_DB"; then
             echo "[錯誤] 資料庫中找不到 '$del_fn'。"
         else
