@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # 子程式：啟動時自動補齊缺失的 EXIF 拍攝時間，並同步檔案系統修改時間 (mtime)
 [ -n "$LIBRARY_DIR" ] && [ -f "$LIBRARY_DIR/utils.sh" ] && source "$LIBRARY_DIR/utils.sh"

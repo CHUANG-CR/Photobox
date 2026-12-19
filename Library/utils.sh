@@ -275,7 +275,8 @@ read_exif_records() {
             -d "$d_fmt" \
             -Directory -FileName -DateTimeOriginal -Model -FocalLength -FNumber \
             -ExposureTime -ISO -ImageWidth -ImageHeight -Orientation \
-            "$target_dir" 2>/dev/null
+            "$target_dir" 2>/dev/null \
+            | LC_ALL=C awk -F'\t' -v OFS='\t' '{for (i = 1; i <= NF; i++) if ($i ~ /^[[:space:]]*$/) $i = "-"; print}'
     else
         _read_exif_builtin "$target_dir" "$dt_mode"
     fi
