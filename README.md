@@ -2,8 +2,6 @@
 
 以 Bash Shell 打造的輕量個人攝影管理工具，整合自動最佳化、照片資訊管理、拍攝習慣分析與離線靜態相簿生成。
 
-> **線上相簿**：https://chuang-cr.github.io/Photobox/Gallery/
->
 > **工作流程**：`照片放入 Gallery/` → `啟動自動縮圖・清 GPS・校準時間` → `填寫資訊欄（自動編流水號並歸類）` → `一鍵更新靜態網頁相簿`
 
 ---
@@ -21,9 +19,11 @@
    * 透過 EXIF 機身型號依設備篩選照片（`Canon EOS R50`、`Insta360 Ace Pro 2`、`iPhone` 等）。
    * 支援瀏覽置中表格、關鍵字／最低星等查詢、新增／更新與刪除紀錄（不刪原圖）。
    * 儲存時**自動為新照片補齊設備流水號檔名**，並依第 1 個主標籤搬移至對應主題資料夾。
+
 2. **拍攝習慣分析與篩選**（`Scripts/exif-analyze.sh`）
    * 輸出全部照片拍攝參數總表（時間、焦段、光圈、快門、ISO、構圖、機身）。
    * 繪製橫直圖比例與 ISO 區間／常用焦段／常用光圈 ASCII 長條圖，並支援依 ISO 下限或焦段區間篩選。
+   
 3. **靜態網頁相簿更新**（`Scripts/build-gallery.sh`）
    * 可選擇收錄範圍：**全部照片**、**喜愛程度 5 星**或 **Canon-R50**。
    * 直接更新 `Gallery/index.html` 的標題、統計摘要與作品卡片，保留既有 CSS／JS 樣式並支援燈箱放大檢視（`Esc` 關閉）。
@@ -34,13 +34,12 @@
 
 ### 首次環境準備（僅第一次）
 
-1. **（僅 Windows 使用者）安裝 WSL**：
-   * 以系統管理員身分開啟 **PowerShell**，安裝 WSL（預設含 Ubuntu）：
-     ```powershell
-     wsl --install
-     ```
+1. **（僅 Windows 使用者）以系統管理員身分開啟 **PowerShell**，安裝 WSL完成後須重開機**：
+   ```powershell
+   wsl --install
+   ```
    * 重新開機後，從開始選單開啟 **Ubuntu（WSL）**，依提示設定 Linux 帳號與密碼（帳號須為小寫英文，輸入密碼時畫面不會顯示字元屬正常現象）。
-   > 完成後即進入 Linux 環境，以下步驟 Linux 與 Windows（於 **Ubuntu（WSL）終端機**）完全相同。
+   > 完成後即進入 Linux 環境，以下步驟 Linux 與 Windows（WSL）終端機完全相同。
 
 2. **安裝 Git 與必要套件**（`git`、`exiftool`、`Pillow`）：
    ```bash
@@ -56,18 +55,25 @@
    ```
 
 ### 日常操作步驟
+
 1. **放入照片**：將新拍的 `.JPG`／`.JPEG` 複製或拖進 `Photobox/Gallery/` 根目錄（建議原始高解析度照片另行備份）。
-   > 若要清空專案內附的範例照片改用自己的作品，先刪除 `Gallery/` 內的子資料夾與 `Gallery/index.html`，並清空 `Data/photo-meta.db` 即可。
+
+   > 若要清空專案內附的範例改用自己的作品，直接刪除 `Gallery/` 與 `Data/` 內的所有檔案與子資料夾即可，系統會於啟動與操作時自動重建所需設定檔。
+
 2. **開啟專案終端機**：
    * **Windows**：打開桌面 `Photobox` 資料夾，在檔案總管上方網址列輸入 `wsl` 按 Enter。
    * **Linux**：於終端機進入 `Photobox` 目錄。
-3. **啟動系統**：執行 `./photobox.sh`，啟動即自動完成縮圖、去 GPS 與時間校準。
+
+3. **啟動系統**：執行 `./photobox.sh`，啟動即自動完成縮圖、去 GPS、時間校準與紀錄同步。
+
 4. **整理資訊與歸類**：選 `1` → `2`，填寫標題、星等、標籤與地點，儲存時自動改名流水號並搬移至主題資料夾。
+
 5. **更新網頁相簿**：選 `3` 並選擇收錄範圍，更新 `Gallery/index.html`。
+
 6. **預覽相簿**：雙擊 `Gallery/index.html` 即可用瀏覽器檢視。
 
 ### 日後更新程式（不影響個人相簿）
-若要取得新版腳本且不動到自己的 `Gallery/` 與 `Data/photo-meta.db`，請執行以下指令（不要直接 `git pull`）：
+若要取得新版腳本且不動到自己的 `Gallery/` 與 `Data/`，請執行以下指令（不要直接 `git pull`）：
 ```bash
 git fetch origin && git checkout origin/main -- photobox.sh Library Scripts && chmod +x photobox.sh Scripts/*.sh
 ```
