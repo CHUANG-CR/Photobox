@@ -26,6 +26,61 @@ print_table() {
     } | print_centered_table
 }
 
+get_device_prefix() {
+    local m="$1"
+    local ml="${m,,}"
+    if [[ "$ml" == *canon*r50* ]]; then
+        printf '%s' "R50-"
+    elif [[ "$ml" == *ace*pro* ]]; then
+        printf '%s' "ACE-P-"
+    elif [[ "$ml" =~ iphone[[:space:]]+([0-9]+)[[:space:]]+pro ]]; then
+        printf '%s' "${BASH_REMATCH[1]}-P-"
+    elif [[ "$ml" =~ iphone[[:space:]]+([0-9]+) ]]; then
+        printf '%s' "${BASH_REMATCH[1]}-"
+    else
+        printf '%s' ""
+    fi
+}
+
+get_theme_dir() {
+    local t="$1"
+    t="${t#"${t%%[![:space:]]*}"}"
+    t="${t%"${t##*[![:space:]]}"}"
+    local tl="${t,,}"
+    case "$tl" in
+        *人像*|*cosplay*) printf '%s' "Portrait" ;;
+        *載具*)           printf '%s' "Vehicle" ;;
+        *建築*)           printf '%s' "Architecture" ;;
+        *街拍*)           printf '%s' "Street" ;;
+        *)                printf '%s' "" ;;
+    esac
+}
+
+next_seq_filename() {
+    local prefix="$1"
+    local max_n=0
+    local f bn num
+
+    while IFS= read -r -d '' f; do
+        bn="$(basename -- "$f")"
+        if [[ "$bn" =~ ^${prefix}([0-9]+)\.[Jj][Pp][Ee]?[Gg]$ ]]; then
+            num=$((10#${BASH_REMATCH[1]}))
+            [ "$num" -gt "$max_n" ] && max_n="$num"
+        fi
+    done < <(find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0)
+
+    if [ -s "$META_DB" ]; then
+        while IFS='|' read -r bn _rest; do
+            if [[ "$bn" =~ ^${prefix}([0-9]+)\.[Jj][Pp][Ee]?[Gg]$ ]]; then
+                num=$((10#${BASH_REMATCH[1]}))
+                [ "$num" -gt "$max_n" ] && max_n="$num"
+            fi
+        done < "$META_DB"
+    fi
+
+    printf '%s%02d.JPG' "$prefix" "$((max_n + 1))"
+}
+
 case "$op" in
     1)
         echo ""
@@ -40,35 +95,46 @@ case "$op" in
     2)
         check_workdir || exit 1
         echo ""
-        mapfile -d '' -t all_files < <(
-            find "$WORK_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | LC_ALL=C sort -z
-        )
+        # 透過 EXIF 機身型號動態依設備分類照片
+        exif_items=()
+        declare -A dev_count_map=()
+        while IFS=$'\t' read -r dir fn _dt raw_model _rest; do
+            [ -z "$dir" ] && continue
+            [ -z "$raw_model" ] && raw_model="-"
+            if [ "$raw_model" = "-" ]; then
+                dev_group="未知設備"
+            elif [[ "${raw_model,,}" == *iphone* ]]; then
+                dev_group="iPhone"
+            else
+                dev_group="$raw_model"
+            fi
+            exif_items+=("${fn}"$'\t'"${dev_group}"$'\t'"${raw_model}"$'\t'"${dir}/${fn}")
+            dev_count_map["$dev_group"]=$(( ${dev_count_map["$dev_group"]:-0} + 1 ))
+        done < <(read_exif_records "$WORK_DIR" "hm")
 
-        if [ "${#all_files[@]}" -eq 0 ]; then
+        if [ "${#exif_items[@]}" -eq 0 ]; then
             echo "目標目錄中找不到 JPG 照片，請先放入照片。"
             pause_screen
             exit 0
         fi
 
-        # 動態掃描目標目錄下的設備分類子資料夾
+        mapfile -t sorted_items < <(printf '%s\n' "${exif_items[@]}" | LC_ALL=C sort -t$'\t' -k1,1)
+
         device_names=()
-        device_dirs=()
-        device_counts=()
-
-        while IFS= read -r -d '' d; do
-            cnt="$(find "$d" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l | tr -d ' ')"
-            if [ "$cnt" -gt 0 ]; then
-                device_names+=("$(basename -- "$d")")
-                device_dirs+=("$d")
-                device_counts+=("$cnt")
+        has_unknown=0
+        while IFS= read -r dev; do
+            [ -z "$dev" ] && continue
+            if [ "$dev" = "未知設備" ]; then
+                has_unknown=1
+            else
+                device_names+=("$dev")
             fi
-        done < <(find "$WORK_DIR" -mindepth 1 -maxdepth 1 -type d -print0 | LC_ALL=C sort -z)
-
-        root_count="$(find "$WORK_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l | tr -d ' ')"
+        done < <(printf '%s\n' "${!dev_count_map[@]}" | LC_ALL=C sort)
+        [ "$has_unknown" -eq 1 ] && device_names+=("未知設備")
 
         selected_label="全部設備"
-        scan_root="$WORK_DIR"
         found_files=()
+        found_raw_models=()
 
         if [ "${#device_names[@]}" -gt 0 ]; then
             echo "請選擇要操作的設備："
@@ -76,23 +142,16 @@ case "$op" in
             opt_types=()
             opt_vals=()
 
-            for i in "${!device_names[@]}"; do
-                printf "  %2d. %s（%s 張）\n" "$opt_idx" "${device_names[$i]}" "${device_counts[$i]}"
-                opt_types+=("dir")
-                opt_vals+=("${device_dirs[$i]}")
+            for dev in "${device_names[@]}"; do
+                printf "  %2d. %s（%s 張）\n" "$opt_idx" "$dev" "${dev_count_map[$dev]}"
+                opt_types+=("dev")
+                opt_vals+=("$dev")
                 opt_idx=$((opt_idx + 1))
             done
 
-            if [ "$root_count" -gt 0 ]; then
-                printf "  %2d. 未分類（根目錄，%s 張）\n" "$opt_idx" "$root_count"
-                opt_types+=("root")
-                opt_vals+=("$WORK_DIR")
-                opt_idx=$((opt_idx + 1))
-            fi
-
-            printf "  %2d. 全部設備（共 %s 張）\n" "$opt_idx" "${#all_files[@]}"
+            printf "  %2d. 全部設備（共 %s 張）\n" "$opt_idx" "${#sorted_items[@]}"
             opt_types+=("all")
-            opt_vals+=("$WORK_DIR")
+            opt_vals+=("")
             max_dev_opt="$opt_idx"
 
             echo "   0. 取消返回"
@@ -110,38 +169,43 @@ case "$op" in
 
             sel_i=$((dev_choice - 1))
             case "${opt_types[$sel_i]}" in
-                dir)
-                    scan_root="${opt_vals[$sel_i]}"
-                    selected_label="$(basename -- "$scan_root")"
-                    mapfile -d '' -t found_files < <(
-                        find "$scan_root" -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | LC_ALL=C sort -z
-                    )
-                    ;;
-                root)
-                    scan_root="$WORK_DIR"
-                    selected_label="未分類"
-                    mapfile -d '' -t found_files < <(
-                        find "$WORK_DIR" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) -print0 | LC_ALL=C sort -z
-                    )
+                dev)
+                    target_dev="${opt_vals[$sel_i]}"
+                    selected_label="$target_dev"
+                    for item in "${sorted_items[@]}"; do
+                        IFS=$'\t' read -r _fn _group _raw_model _path <<< "$item"
+                        if [ "$_group" = "$target_dev" ]; then
+                            found_files+=("$_path")
+                            found_raw_models+=("$_raw_model")
+                        fi
+                    done
                     ;;
                 all)
-                    scan_root="$WORK_DIR"
                     selected_label="全部設備"
-                    found_files=("${all_files[@]}")
+                    for item in "${sorted_items[@]}"; do
+                        IFS=$'\t' read -r _fn _group _raw_model _path <<< "$item"
+                        found_files+=("$_path")
+                        found_raw_models+=("$_raw_model")
+                    done
                     ;;
             esac
             echo ""
-        else
-            found_files=("${all_files[@]}")
         fi
 
         echo "[${selected_label}] 照片清單："
         for i in "${!found_files[@]}"; do
+            rel="${found_files[$i]#"$WORK_DIR/"}"
             bn="$(basename -- "${found_files[$i]}")"
+            sub_dir="$(dirname -- "$rel")"
+            if [ "$sub_dir" = "." ]; then
+                disp="$bn"
+            else
+                disp="${bn} (${sub_dir})"
+            fi
             mark=""
             awk -F'|' -v fn="$bn" '$1 == fn { found=1; exit } END { exit !found }' "$META_DB" \
                 && mark=" [已記錄]"
-            printf "  %2d. %s%s\n" "$((i + 1))" "${found_files[$i]#"$scan_root/"}" "$mark"
+            printf "  %2d. %s%s\n" "$((i + 1))" "$disp" "$mark"
         done
         echo ""
         read -r -p "請輸入照片編號 [1-${#found_files[@]}]（輸入 q 取消）: " idx
@@ -153,7 +217,10 @@ case "$op" in
             exit 1
         fi
 
-        fname="$(basename -- "${found_files[$((idx - 1))]}")"
+        selected_path="${found_files[$((idx - 1))]}"
+        selected_raw_model="${found_raw_models[$((idx - 1))]}"
+        orig_fname="$(basename -- "$selected_path")"
+        fname="$orig_fname"
         echo ""
         echo "已選擇照片：$fname"
 
@@ -181,7 +248,7 @@ case "$op" in
         done
 
         while true; do
-            read -r -p "分類標籤（多標籤以逗號分隔，例: 建築,夜拍）: " tags
+            read -r -p "分類標籤（主: 人像/載具/建築/街拍；副: Cosplay/夜拍，例: 建築,夜拍）: " tags
             tags="${tags:-$old_tags}"
             tags="${tags:-未分類}"
             if is_safe_field "$tags"; then break; fi
@@ -195,12 +262,52 @@ case "$op" in
             echo "[錯誤] 拍攝地點備註不可包含 '|' 字元。"
         done
 
-        awk -F'|' -v fn="$fname" '$1 != fn' "$META_DB" > "${META_DB}.tmp"
+        echo ""
+        # 1. 先改名流水號（若尚未符合該設備的流水號命名格式）
+        cur_dir="$(dirname -- "$selected_path")"
+        dev_prefix="$(get_device_prefix "$selected_raw_model")"
+        if [ -n "$dev_prefix" ] && ! [[ "$orig_fname" =~ ^${dev_prefix}[0-9]+\.[Jj][Pp][Ee]?[Gg]$ ]]; then
+            new_fname="$(next_seq_filename "$dev_prefix")"
+            if [ ! -e "${cur_dir}/${new_fname}" ]; then
+                if mv -- "$selected_path" "${cur_dir}/${new_fname}"; then
+                    selected_path="${cur_dir}/${new_fname}"
+                    fname="$new_fname"
+                    echo "[改名] ${orig_fname} -> ${fname}"
+                else
+                    echo "[警告] 改名失敗，保留原檔名：${orig_fname}"
+                fi
+            else
+                echo "[警告] 目標檔名已存在，保留原檔名：${orig_fname}"
+            fi
+        fi
+
+        # 2. 再依第 1 個主題標籤自動搬移至對應資料夾
+        first_tag="${tags%%,*}"
+        theme_folder="$(get_theme_dir "$first_tag")"
+        if [ -n "$theme_folder" ]; then
+            target_dir="${WORK_DIR}/${theme_folder}"
+            target_path="${target_dir}/${fname}"
+            if [ "$selected_path" != "$target_path" ]; then
+                mkdir -p "$target_dir"
+                if [ ! -e "$target_path" ]; then
+                    if mv -- "$selected_path" "$target_path"; then
+                        selected_path="$target_path"
+                        echo "[歸類] 已搬移至 ${theme_folder}/${fname}"
+                    else
+                        echo "[警告] 搬移失敗，檔案保留於：${selected_path#"$WORK_DIR/"}"
+                    fi
+                else
+                    echo "[警告] ${theme_folder}/${fname} 已存在，未覆蓋原檔。"
+                fi
+            fi
+        fi
+
+        # 3. 寫入資訊欄資料庫（若曾改名則一併移除舊檔名紀錄）
+        awk -F'|' -v fn="$fname" -v ofn="$orig_fname" '$1 != fn && $1 != ofn' "$META_DB" > "${META_DB}.tmp"
         printf '%s|%s|%s|%s|%s\n' "$fname" "$title" "$rating" "$tags" "$note" >> "${META_DB}.tmp"
         LC_ALL=C sort -t'|' -k1,1 "${META_DB}.tmp" -o "${META_DB}.tmp"
         mv "${META_DB}.tmp" "$META_DB"
 
-        echo ""
         echo "[成功] 已儲存 '$fname' 的資訊欄紀錄（${rating}★ / $tags）。"
         ;;
     3)

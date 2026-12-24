@@ -43,31 +43,13 @@ fi
 echo ""
 echo "請選擇要收錄的照片範圍："
 echo "  1. 全部照片"
-echo "  2. 僅收錄資訊欄中「指定星等以上」的精選照片"
-echo "  3. 僅收錄資訊欄中包含「特定標籤」的照片"
+echo "  2. 喜愛程度5星"
+echo "  3. Canon-R50"
 echo "  0. 返回主選單"
 read -r -p "請選擇 [0-3]: " filter_mode
 
-min_star=0
-filter_tag=""
 case "$filter_mode" in
-    1) ;;
-    2)
-        read -r -p "請輸入最低星等 [1-5]: " min_star
-        if ! [[ "$min_star" =~ ^[1-5]$ ]]; then
-            echo "[錯誤] 星等必須為 1 到 5 之間的數字。"
-            pause_screen
-            exit 1
-        fi
-        ;;
-    3)
-        read -r -p "請輸入篩選標籤關鍵字（例: 街拍）: " filter_tag
-        if [ -z "$filter_tag" ]; then
-            echo "[錯誤] 標籤不可為空。"
-            pause_screen
-            exit 1
-        fi
-        ;;
+    1|2|3) ;;
     0) exit 0 ;;
     *)
         echo "[錯誤] 無效選項。"
@@ -94,7 +76,19 @@ while IFS=$'\t' read -r dir fn dt model fl fnum exp iso _w _h _orient; do
         dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
     fi
     rating="${m_rating[$fn]:-0}"
-    records+=("${rating}"$'\t'"${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
+    tags_lc="${m_tags[$fn],,}"
+    theme_rank=5
+    if [[ "$tags_lc" == *人像* || "$tags_lc" == *cosplay* ]]; then
+        theme_rank=1
+    elif [[ "$tags_lc" == *載具* ]]; then
+        theme_rank=2
+    elif [[ "$tags_lc" == *建築* ]]; then
+        theme_rank=3
+    elif [[ "$tags_lc" == *街拍* ]]; then
+        theme_rank=4
+    fi
+
+    records+=("${theme_rank}"$'\t'"${rating}"$'\t'"${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
 
 
 done < <(read_exif_records "$WORK_DIR" "hm")
@@ -106,14 +100,14 @@ if [ "${#records[@]}" -eq 0 ]; then
     exit 0
 fi
 
-mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k1,1nr -k2,2r)
+mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k1,1n -k2,2nr -k3,3r -k5,5)
 
 
 tmp_cards="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
 included=0
 
 for rec in "${sorted_records[@]}"; do
-    IFS=$'\t' read -r rating dt src fn model fl fnum exp iso <<< "$rec"
+    IFS=$'\t' read -r _theme_rank rating dt src fn model fl fnum exp iso <<< "$rec"
 
 
     rating="${m_rating[$fn]:-0}"
@@ -121,11 +115,12 @@ for rec in "${sorted_records[@]}"; do
     title="${m_title[$fn]:-$fn}"
     note="${m_note[$fn]}"
 
-    if [ "$filter_mode" = "2" ] && [ "$rating" -lt "$min_star" ]; then
+    if [ "$filter_mode" = "2" ] && [ "$rating" -ne 5 ]; then
         continue
-    fi
-    if [ "$filter_mode" = "3" ] && [[ "${tags,,}" != *"${filter_tag,,}"* ]]; then
-        continue
+    elif [ "$filter_mode" = "3" ]; then
+        if [[ "${model,,}" != *canon*r50* ]] && ! { { [ "$model" = "-" ] || [ -z "$model" ]; } && [[ "${fn,,}" == r50* ]]; }; then
+            continue
+        fi
     fi
 
     rel_path="${src#"$WORK_DIR/"}"
