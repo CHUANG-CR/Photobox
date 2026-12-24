@@ -2,6 +2,7 @@
 # 子程式：啟動時自動清理已刪除照片的資訊欄紀錄，並將缺號的設備流水號往前補位
 [ -n "$LIBRARY_DIR" ] && [ -f "$LIBRARY_DIR/utils.sh" ] && source "$LIBRARY_DIR/utils.sh"
 
+# 基本讀寫檢查，環境異常時回報摘要並安全退出
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] && [ -w "$WORK_DIR" ] || { echo "目錄無法讀寫"; exit 0; }
 [ -n "${META_DB:-}" ] || { echo "未設定資料庫"; exit 0; }
 touch "$META_DB" 2>/dev/null || { echo "資料庫無法寫入"; exit 0; }
@@ -64,6 +65,7 @@ if [ -n "$map_file" ] && [ -r "$map_file" ]; then
     done < "$map_file"
 fi
 
+# 逐一檢查每個設備縮寫的流水號是否連續；若有同名或重複編號衝突則安全略過該設備
 declare -A rename_map=()
 shifted=0
 
@@ -90,6 +92,7 @@ for abbr in "${abbr_list[@]}"; do
     [ "$has_conflict" -eq 1 ] && continue
     [ "${#matched_rows[@]}" -eq 0 ] && continue
 
+    # 依編號由小到大補位（k=1,2,...），保證目標位置必定已空出且不覆蓋現有檔案
     mapfile -t sorted_rows < <(printf '%s\n' "${matched_rows[@]}" | sort -t$'\t' -k1,1n)
 
     k=1

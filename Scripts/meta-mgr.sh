@@ -14,6 +14,7 @@ echo "  0. 返回主選單"
 echo ""
 read -r -p "請選擇操作 [0-4]: " op
 
+# 將管線輸入的 photo-meta.db 紀錄轉成置中對齊表格輸出
 print_table() {
     {
         printf '檔名\t星等\t標籤\t作品標題\t拍攝地點\n'
@@ -26,6 +27,7 @@ print_table() {
     } | print_centered_table
 }
 
+# 依第 1 個主標籤查詢對應的分類資料夾名稱（讀取 Data/theme-map.conf）
 get_theme_dir() {
     local idx
     [ "${#THEME_DIRS[@]}" -eq 0 ] && load_theme_map
@@ -35,6 +37,7 @@ get_theme_dir() {
     fi
 }
 
+# 掃描 Gallery/ 與 photo-meta.db，計算指定前綴的下一個流水號檔名（兩位數補零）
 next_seq_filename() {
     local prefix="$1"
     local max_n=0
@@ -62,6 +65,7 @@ next_seq_filename() {
 
 case "$op" in
     1)
+        # 操作 1：瀏覽全部紀錄（依星等由高到低、同星等依檔名排序）
         echo ""
         if [ ! -s "$META_DB" ]; then
             echo "目前尚無任何照片資訊欄紀錄，請先使用 [2] 新增。"
@@ -72,6 +76,7 @@ case "$op" in
         fi
         ;;
     2)
+        # 操作 2：新增或更新照片資訊欄（依設備篩選 -> 編輯 -> 自動流水號改名 -> 主題歸類 -> 寫入資料庫）
         check_workdir || exit 1
         echo ""
         # 透過 EXIF 機身型號動態依設備分類照片
@@ -97,6 +102,7 @@ case "$op" in
             exit 0
         fi
 
+        # 依檔名排序全部照片，並整理設備選單順序（未知設備置底）
         mapfile -t sorted_items < <(printf '%s\n' "${exif_items[@]}" | LC_ALL=C sort -t$'\t' -k1,1)
 
         device_names=()
@@ -171,6 +177,7 @@ case "$op" in
             echo ""
         fi
 
+        # 列出選定設備的照片清單，並標註所屬主題資料夾與是否已有資訊欄紀錄
         echo "[${selected_label}] 照片清單："
         for i in "${!found_files[@]}"; do
             rel="${found_files[$i]#"$WORK_DIR/"}"
@@ -203,6 +210,7 @@ case "$op" in
         echo ""
         echo "已選擇照片：$fname"
 
+        # 讀取既有紀錄（若有），按 Enter 可保留原本欄位內容
         old_title="" old_rating="" old_tags="" old_note=""
         existing="$(awk -F'|' -v fn="$fname" '$1 == fn { print; exit }' "$META_DB")"
         if [ -n "$existing" ]; then
@@ -226,6 +234,7 @@ case "$op" in
             echo "[錯誤] 請輸入 1 到 5 之間的整數。"
         done
 
+        # 動態從 theme-map.conf 組合主標籤提示文字，並自動將全形逗號／頓號轉為半形逗號
         load_theme_map
         theme_hint=""
         for klist in "${THEME_KEYS[@]}"; do
@@ -243,6 +252,8 @@ case "$op" in
             read -r -p "分類標籤（主: ${theme_hint}；副: Cosplay/夜拍，例: 建築,夜拍）: " tags
             tags="${tags:-$old_tags}"
             tags="${tags:-未分類}"
+            tags="${tags//，/,}"
+            tags="${tags//、/,}"
             if is_safe_field "$tags"; then break; fi
             echo "[錯誤] 標籤不可包含 '|' 字元。"
         done
@@ -266,7 +277,7 @@ case "$op" in
                     read -r -p "請輸入此設備的檔名縮寫（限英數、'-'、'_'，例: R50；直接按 Enter 暫不改名）: " input_abbr
                     input_abbr="${input_abbr#"${input_abbr%%[![:space:]]*}"}"
                     input_abbr="${input_abbr%"${input_abbr##*[![:space:]]}"}"
-                    input_abbr="${input_abbr%-}"
+                    while [[ "$input_abbr" == *- ]]; do input_abbr="${input_abbr%-}"; done
                     if [ -z "$input_abbr" ]; then
                         break
                     elif [[ "$input_abbr" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]]; then
@@ -329,6 +340,7 @@ case "$op" in
         echo "[成功] 已儲存 '$fname' 的資訊欄紀錄（${rating}★ / $tags）。"
         ;;
     3)
+        # 操作 3：依關鍵字或最低星等查詢資料庫紀錄
         echo ""
         if [ ! -s "$META_DB" ]; then
             echo "資料庫目前為空。"
@@ -369,6 +381,7 @@ case "$op" in
         fi
         ;;
     4)
+        # 操作 4：刪除指定檔名的資料庫紀錄（保留實體照片）
         echo ""
         if [ ! -s "$META_DB" ]; then
             echo "資料庫目前為空，無可刪除紀錄。"

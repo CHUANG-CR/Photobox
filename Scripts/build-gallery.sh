@@ -8,6 +8,7 @@ echo "目標目錄：$WORK_DIR"
 echo ""
 check_workdir || exit 1
 
+# 檢查是否已有既有 index.html；若有則採「保留自訂樣式、只更新標題與卡片」的更新模式
 out_html="$WORK_DIR/index.html"
 is_update=0
 existing_title=""
@@ -27,6 +28,7 @@ if [ -f "$out_html" ] && grep -q '<main>' "$out_html" && grep -q '</main>' "$out
     echo ""
 fi
 
+# 詢問網頁標題（更新模式按 Enter 保留原標題，新建模式預設為「我的攝影作品集」）
 if [ "$is_update" -eq 1 ] && [ -n "$existing_title" ]; then
     read -r -p "請輸入相簿網頁標題（直接按 Enter 保留目前標題 '${existing_title}'）: " g_title
     if [ -z "$g_title" ]; then
@@ -40,6 +42,7 @@ else
     esc_gtitle="$(html_escape "$g_title")"
 fi
 
+# 選擇要收錄進網頁的照片範圍
 echo ""
 echo "請選擇要收錄的照片範圍："
 echo "  1. 全部照片"
@@ -58,6 +61,7 @@ case "$filter_mode" in
         ;;
 esac
 
+# 將 Data/photo-meta.db 載入記憶體關聯陣列以便快速查詢
 declare -A m_title m_rating m_tags m_note
 if [ -s "$META_DB" ]; then
     while IFS='|' read -r fn ti ra ta no; do
@@ -69,6 +73,7 @@ if [ -s "$META_DB" ]; then
     done < "$META_DB"
 fi
 
+# 載入主題排序表並批次讀取全部照片 EXIF，組成待排序紀錄
 load_theme_map
 
 records=()
@@ -98,9 +103,10 @@ if [ "${#records[@]}" -eq 0 ]; then
     exit 0
 fi
 
+# 排序順序：主題順序（升冪）-> 星等（降冪）-> 拍攝時間（新到舊）-> 檔名（升冪）
 mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k1,1n -k2,2nr -k3,3r -k5,5)
 
-
+# 逐張篩選並組裝 HTML 作品卡片寫入暫存檔
 tmp_cards="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
 included=0
 
@@ -113,6 +119,7 @@ for rec in "${sorted_records[@]}"; do
     title="${m_title[$fn]:-$fn}"
     note="${m_note[$fn]}"
 
+    # 依所選收錄範圍過濾照片（2: 僅 5 星；3: 僅 Canon-R50）
     if [ "$filter_mode" = "2" ] && [ "$rating" -ne 5 ]; then
         continue
     elif [ "$filter_mode" = "3" ]; then
@@ -127,6 +134,7 @@ for rec in "${sorted_records[@]}"; do
     esc_fn="$(html_escape "$fn")"
     esc_note="$(html_escape "$note")"
 
+    # 組合星等圖示、EXIF 參數列與標籤膠囊 HTML
     stars_html=""
     if [ "$rating" -gt 0 ]; then
         s_str=""
@@ -193,9 +201,11 @@ if [ "$included" -eq 0 ]; then
     exit 0
 fi
 
+# 依是否已有既有網頁決定「局部更新」或「從頭建立完整 HTML」
 gen_time="$(date '+%Y-%m-%d %H:%M')"
 
 if [ "$is_update" -eq 1 ]; then
+    # 更新模式：透過 awk 只替換 <title>、header <h1>/<p> 與 <main> 內卡片，保留自訂 CSS/JS
     tmp_out="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
     summary_text="共收錄 ${included} 張作品 · 更新時間：${gen_time} · 點擊照片可放大檢視原圖"
     if NEW_TITLE="$esc_gtitle" NEW_SUMMARY="$summary_text" CARDS_FILE="$tmp_cards" awk '
@@ -252,6 +262,7 @@ if [ "$is_update" -eq 1 ]; then
             print
         }
     ' "$out_html" > "$tmp_out"; then
+        chmod 644 "$tmp_out"
         mv "$tmp_out" "$out_html"
     else
         rm -f "$tmp_out" "$tmp_cards"
@@ -264,6 +275,7 @@ if [ "$is_update" -eq 1 ]; then
     echo ""
     echo "[成功] 已直接更新既有網頁相簿！"
 else
+    # 新建模式：輸出完整暗色系響應式相簿模板（含燈箱放大與 Esc 關閉）
     cat << EOF > "$out_html"
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -339,6 +351,7 @@ echo "       收錄張數：$included 張"
 echo "       檔案位置：$out_html"
 echo ""
 
+# Linux 環境若有 xdg-open，詢問是否立即以預設瀏覽器開啟預覽
 if command -v xdg-open >/dev/null 2>&1; then
     read -r -p "是否立即使用預設瀏覽器開啟相簿？(y/N): " open_now
     if [[ "$open_now" =~ ^[Yy]$ ]]; then

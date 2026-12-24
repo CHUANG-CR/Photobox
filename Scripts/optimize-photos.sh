@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # 子程式：啟動時自動將超過長邊上限的 JPG 照片縮小最佳化並覆蓋舊原檔（保留 EXIF）
 
+# 可透過環境變數覆寫最大長邊像素與 JPEG 輸出品質
 MAX_EDGE="${PHOTOBOX_MAX_EDGE:-2560}"
 JPEG_QUALITY="${PHOTOBOX_JPEG_QUALITY:-92}"
 
+# 確認目標目錄可讀寫；未安裝 Pillow 時安全略過
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] && [ -w "$WORK_DIR" ] || { echo "目錄無法讀寫"; exit 0; }
 
 if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import PIL" >/dev/null 2>&1; then
@@ -11,6 +13,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -c "import PIL" >/dev/null 
     exit 0
 fi
 
+# 透過 Python Pillow 遞迴縮圖，保留 EXIF 與 ICC 色彩設定檔
 python3 - "$WORK_DIR" "$MAX_EDGE" "$JPEG_QUALITY" << 'PY'
 import os
 import shutil
@@ -37,6 +40,7 @@ for root, _, files in os.walk(work_dir):
         total += 1
         sz_before = os.path.getsize(path)
         tmp_out = path + ".photobox-tmp.jpg"
+        # 僅在長邊超過上限時才執行等比例縮圖，避免重複壓縮
         try:
             with Image.open(path) as im:
                 w, h = im.size
@@ -50,7 +54,7 @@ for root, _, files in os.walk(work_dir):
                 save_kw = {
                     "format": "JPEG",
                     "quality": quality,
-                    "subsampling": 0,
+                    "subsampling": 0,      # 4:4:4 無色度降採樣以維持畫質
                     "optimize": True,
                     "progressive": True,
                 }
@@ -60,6 +64,7 @@ for root, _, files in os.walk(work_dir):
                     save_kw["icc_profile"] = icc
                 im.save(tmp_out, **save_kw)
 
+            # 僅於輸出體積確實變小時才覆蓋原檔（並保留檔案權限）
             sz_after = os.path.getsize(tmp_out)
             if 0 < sz_after < sz_before:
                 shutil.copymode(path, tmp_out)

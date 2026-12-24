@@ -8,6 +8,7 @@ echo "目標目錄：$WORK_DIR"
 echo ""
 check_workdir || exit 1
 
+# 顯示分析子選單並驗證輸入
 echo "  1. 瀏覽全部照片拍攝參數總表（時間 / 焦段 / 光圈 / 快門 / ISO / 構圖）"
 echo "  2. 拍攝習慣統計儀表板（ISO 區間、焦段、光圈 ASCII 長條圖與橫直圖比例）"
 echo "  3. 條件篩選照片（依高 ISO 下限或焦段區間）"
@@ -22,6 +23,7 @@ if [[ ! "$mode" =~ ^[1-3]$ ]]; then
     exit 1
 fi
 
+# 一次性批次讀取 EXIF 並依檔名排序（欄位：檔名 時間 機身 焦段 光圈 快門 ISO 寬 高 旋轉方向）
 exif_data="$(read_exif_records "$WORK_DIR" "hm" | awk -F'\t' '{print $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t" $7 "\t" $8 "\t" $9 "\t" $10 "\t" $11}' | LC_ALL=C sort -t$'\t' -k1,1)"
 
 if [ -z "$exif_data" ]; then
@@ -35,6 +37,7 @@ echo ""
 
 case "$mode" in
     1)
+        # 模式 1：拍攝參數總表（依 EXIF 旋轉方向校正寬高後判定橫圖／直圖）
         {
             printf '檔名\t拍攝時間\t焦段\t光圈\t快門\tISO\t構圖\t機身\n'
             echo "$exif_data" | awk -F'\t' '
@@ -49,6 +52,7 @@ case "$mode" in
         } | print_centered_table
         ;;
     2)
+        # 模式 2：拍攝習慣統計儀表板（橫直圖比例 + ISO／焦段／光圈 ASCII 長條圖）
         summary_line="$(echo "$exif_data" | awk -F'\t' '
         {
             total++
@@ -149,6 +153,7 @@ case "$mode" in
         } | print_centered_table $'\t' "4"
         ;;
     3)
+        # 模式 3：條件篩選（依高 ISO 下限或焦段區間列出符合的照片）
         echo "篩選條件："
         echo "  1. 依 ISO 下限篩選（例：找出 ISO >= 1600 的夜拍照片）"
         echo "  2. 依焦段區間篩選（例：找出 18~28 mm 廣角照片）"

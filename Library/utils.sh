@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 共用驗證與文字處理函式庫
 
+# 檢查工作目錄（Gallery/）是否存在且可讀
 check_workdir() {
     if [ ! -d "$WORK_DIR" ] || [ ! -r "$WORK_DIR" ]; then
         echo "[錯誤] 目標目錄不存在或無法讀取：$WORK_DIR"
@@ -10,6 +11,7 @@ check_workdir() {
     return 0
 }
 
+# 檢查系統是否已安裝 exiftool（需要寫入 EXIF 時使用）
 require_exiftool() {
     if ! command -v exiftool >/dev/null 2>&1; then
         echo "[錯誤] 此功能需要 exiftool 才能讀取照片 EXIF 資訊。"
@@ -20,10 +22,12 @@ require_exiftool() {
     return 0
 }
 
+# 驗證欄位不含 '|'（避免破壞 photo-meta.db 分隔格式）
 is_safe_field() {
     [[ "$1" != *"|"* ]]
 }
 
+# HTML 特殊字元跳脫，防止網頁相簿版面破版或 XSS
 html_escape() {
     local s="$1"
     s="${s//&/&amp;}"
@@ -34,6 +38,7 @@ html_escape() {
     printf '%s' "$s"
 }
 
+# 對圖片相對路徑做基本 URL 編碼（空白、#、?、%）
 url_encode_path() {
     local s="$1"
     s="${s//%/%25}"
@@ -132,6 +137,7 @@ _read_exif_builtin() {
     while IFS= read -r -d '' f; do
         dir="$(dirname -- "$f")"
         fn="$(basename -- "$f")"
+        # 讀取 JPEG 前 128KB 位元組並解析 APP1 (EXIF) 與 SOF (圖片長寬)
         dd if="$f" bs=4096 count=32 2>/dev/null | od -A n -t u1 -v | \
         DIR="$dir" FN="$fn" DT_MODE="$dt_mode" LC_ALL=C awk '
         function u16(o) {
@@ -298,6 +304,7 @@ file_mtime_fmt() {
     esac
 }
 
+# 暫停畫面，等待使用者按 Enter 後返回主選單
 pause_screen() {
     echo ""
     read -r -p "按 Enter 鍵返回主選單..." _
@@ -307,6 +314,7 @@ pause_screen() {
 THEME_DIRS=()
 THEME_KEYS=()
 
+# 依序從 THEME_MAP / DATA_DIR / META_DB 推導 theme-map.conf 路徑
 _resolve_theme_map_path() {
     if [ -n "${THEME_MAP:-}" ]; then
         printf '%s' "$THEME_MAP"
@@ -317,6 +325,7 @@ _resolve_theme_map_path() {
     fi
 }
 
+# 依常見英文資料夾名稱回傳預設中英文標籤關鍵字（未知名稱則沿用原名）
 _default_theme_keys_for_dir() {
     local d="$1"
     local dl="${d,,}"
@@ -388,6 +397,7 @@ sync_gallery_themes() {
     done < <(find "$WORK_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -print0 2>/dev/null | LC_ALL=C sort -z)
 }
 
+# 讀取 Data/theme-map.conf 填入 THEME_DIRS 與 THEME_KEYS（空檔時退回四大預設）
 load_theme_map() {
     sync_gallery_themes
     local map_file

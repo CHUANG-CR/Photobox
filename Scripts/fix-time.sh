@@ -2,8 +2,10 @@
 # 子程式：啟動時自動補齊缺失的 EXIF 拍攝時間，並同步檔案系統修改時間 (mtime)
 [ -n "$LIBRARY_DIR" ] && [ -f "$LIBRARY_DIR/utils.sh" ] && source "$LIBRARY_DIR/utils.sh"
 
+# 檢查目標目錄是否可讀取
 [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] || { echo "目錄無法讀取"; exit 0; }
 
+# 逐張讀取 EXIF 拍攝時間（touch 格式：YYYYMMDDhhmm.ss）
 updated=0
 matched=0
 total=0
@@ -51,6 +53,7 @@ exif_ts=$(echo "$exif_ts" | tr -d '[:space:]')
     fi
 done < <(read_exif_records "$WORK_DIR" "touch")
 
+# 輸出校準結果摘要供主選單顯示
 if [ "$total" -eq 0 ]; then
     echo "無照片"
 elif [ "$updated" -gt 0 ]; then
