@@ -302,3 +302,213 @@ pause_screen() {
     echo ""
     read -r -p "按 Enter 鍵返回主選單..." _
 }
+
+# 載入主題分類對照表（Data/theme-map.conf，相容 CRLF 與註解）
+THEME_DIRS=()
+THEME_KEYS=()
+
+_resolve_theme_map_path() {
+    if [ -n "${THEME_MAP:-}" ]; then
+        printf '%s' "$THEME_MAP"
+    elif [ -n "${DATA_DIR:-}" ]; then
+        printf '%s' "$DATA_DIR/theme-map.conf"
+    elif [ -n "${META_DB:-}" ]; then
+        printf '%s' "$(dirname -- "$META_DB")/theme-map.conf"
+    fi
+}
+
+_default_theme_keys_for_dir() {
+    local d="$1"
+    local dl="${d,,}"
+    case "$dl" in
+        portrait)     printf '%s' "人像,Cosplay,portrait" ;;
+        vehicle)      printf '%s' "載具,交通,vehicle" ;;
+        architecture) printf '%s' "建築,古蹟,architecture" ;;
+        street)       printf '%s' "街拍,人文,紀實,street" ;;
+        animal|animals|pet|pets) printf '%s' "動物,寵物,生態,${dl}" ;;
+        landscape|nature)        printf '%s' "風景,自然,山海,${dl}" ;;
+        food|cafe)               printf '%s' "美食,食物,咖啡,${dl}" ;;
+        plant|plants|flower)     printf '%s' "植物,花卉,花草,${dl}" ;;
+        night)                   printf '%s' "夜景,星空,銀河,煙火,night" ;;
+        event|events)            printf '%s' "活動,展演,廟會,祭典,${dl}" ;;
+        sport|sports)            printf '%s' "運動,賽事,${dl}" ;;
+        macro)                   printf '%s' "微距,特寫,macro" ;;
+        travel)                  printf '%s' "旅遊,旅行,travel" ;;
+        stilllife)               printf '%s' "靜物,商品,stilllife" ;;
+        railway|train)           printf '%s' "鐵道,火車,${dl}" ;;
+        aviation)                printf '%s' "航空,飛機,aviation" ;;
+        aerial|drone)            printf '%s' "航拍,空拍,${dl}" ;;
+        *)                       printf '%s' "$d" ;;
+    esac
+}
+
+# 偵測 Gallery/ 中尚未登記的新子資料夾，自動寫入 Data/theme-map.conf
+sync_gallery_themes() {
+    local map_file
+    map_file="$(_resolve_theme_map_path)"
+    [ -z "$map_file" ] && return 0
+    [ -n "${WORK_DIR:-}" ] && [ -d "$WORK_DIR" ] && [ -r "$WORK_DIR" ] || return 0
+
+    local map_dir
+    map_dir="$(dirname -- "$map_file")"
+    [ -d "$map_dir" ] && [ -w "$map_dir" ] || return 0
+
+    local -A known_dirs=()
+    if [ -r "$map_file" ]; then
+        local line dir _keys
+        while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            if [ -z "$line" ] || [[ "$line" == \#* ]]; then
+                continue
+            fi
+            IFS='|' read -r dir _keys <<< "$line"
+            dir="${dir#"${dir%%[![:space:]]*}"}"
+            dir="${dir%"${dir##*[![:space:]]}"}"
+            [ -n "$dir" ] && known_dirs["${dir,,}"]=1
+        done < "$map_file"
+    fi
+
+    local d bn keys
+    while IFS= read -r -d '' d; do
+        bn="$(basename -- "$d")"
+        [ -z "$bn" ] && continue
+        [[ "$bn" == *"|"* ]] && continue
+        if [ -z "${known_dirs[${bn,,}]:-}" ]; then
+            if [ ! -f "$map_file" ]; then
+                printf '# 主題分類對照表（格式：英文資料夾名|主標籤關鍵字，多個以逗號分隔）\n' > "$map_file"
+                printf '# 在 Gallery/ 新增子資料夾時，系統會自動偵測並寫入此檔（可直接增補關鍵字或調整順序）\n' >> "$map_file"
+            elif [ -s "$map_file" ] && [ "$(tail -c 1 "$map_file" | wc -l | tr -d ' ')" -eq 0 ]; then
+                printf '\n' >> "$map_file"
+            fi
+            keys="$(_default_theme_keys_for_dir "$bn")"
+            printf '%s|%s\n' "$bn" "$keys" >> "$map_file"
+            known_dirs["${bn,,}"]=1
+        fi
+    done < <(find "$WORK_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -print0 2>/dev/null | LC_ALL=C sort -z)
+}
+
+load_theme_map() {
+    sync_gallery_themes
+    local map_file
+    map_file="$(_resolve_theme_map_path)"
+
+    THEME_DIRS=()
+    THEME_KEYS=()
+    if [ -n "$map_file" ] && [ -r "$map_file" ]; then
+        local line dir keys
+        while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            if [ -z "$line" ] || [[ "$line" == \#* ]]; then
+                continue
+            fi
+            IFS='|' read -r dir keys <<< "$line"
+            dir="${dir#"${dir%%[![:space:]]*}"}"
+            dir="${dir%"${dir##*[![:space:]]}"}"
+            if [ -z "$dir" ] || [ -z "$keys" ]; then
+                continue
+            fi
+            THEME_DIRS+=("$dir")
+            THEME_KEYS+=("$keys")
+        done < "$map_file"
+    fi
+
+    if [ "${#THEME_DIRS[@]}" -eq 0 ]; then
+        THEME_DIRS=("Portrait" "Vehicle" "Architecture" "Street")
+        THEME_KEYS=("人像,Cosplay,portrait" "載具,交通,vehicle" "建築,古蹟,architecture" "街拍,人文,紀實,street")
+    fi
+}
+
+# 依主標籤回傳對應於 THEME_DIRS 的索引（找不到回傳 -1）
+resolve_theme_index() {
+    local raw="$1"
+    raw="${raw#"${raw%%[![:space:]]*}"}"
+    raw="${raw%"${raw##*[![:space:]]}"}"
+    if [ -z "$raw" ]; then
+        printf '%s' "-1"
+        return
+    fi
+
+    local rl="${raw,,}"
+    local i k
+    local -a keys_arr
+    for i in "${!THEME_DIRS[@]}"; do
+        IFS=',' read -ra keys_arr <<< "${THEME_KEYS[$i]}"
+        for k in "${keys_arr[@]}"; do
+            k="${k#"${k%%[![:space:]]*}"}"
+            k="${k%"${k##*[![:space:]]}"}"
+            [ -z "$k" ] && continue
+            if [[ "$rl" == *"${k,,}"* ]]; then
+                printf '%s' "$i"
+                return
+            fi
+        done
+    done
+    printf '%s' "-1"
+}
+
+# 設備縮寫對照表（Data/device-map.conf，相容 CRLF 與註解）
+_resolve_device_map_path() {
+    if [ -n "${DEVICE_MAP:-}" ]; then
+        printf '%s' "$DEVICE_MAP"
+    elif [ -n "${DATA_DIR:-}" ]; then
+        printf '%s' "$DATA_DIR/device-map.conf"
+    elif [ -n "${META_DB:-}" ]; then
+        printf '%s' "$(dirname -- "$META_DB")/device-map.conf"
+    fi
+}
+
+# 查詢 EXIF 機身對應的檔名縮寫（不含尾端 '-'；查無回傳空字串）
+lookup_device_prefix() {
+    local target="$1"
+    [ -z "$target" ] || [ "$target" = "-" ] || [ "$target" = "未知設備" ] && return 0
+
+    local map_file
+    map_file="$(_resolve_device_map_path)"
+    [ -n "$map_file" ] && [ -r "$map_file" ] || return 0
+
+    local tl="${target,,}"
+    local line model abbr
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        if [ -z "$line" ] || [[ "$line" == \#* ]]; then
+            continue
+        fi
+        IFS='|' read -r model abbr <<< "$line"
+        model="${model#"${model%%[![:space:]]*}"}"
+        model="${model%"${model##*[![:space:]]}"}"
+        abbr="${abbr#"${abbr%%[![:space:]]*}"}"
+        abbr="${abbr%"${abbr##*[![:space:]]}"}"
+        abbr="${abbr%-}"
+        if [ "${model,,}" = "$tl" ] && [ -n "$abbr" ]; then
+            printf '%s' "$abbr"
+            return 0
+        fi
+    done < "$map_file"
+}
+
+# 寫入新的 EXIF 機身與縮寫對應至 Data/device-map.conf
+save_device_prefix() {
+    local model="$1"
+    local abbr="$2"
+    abbr="${abbr%-}"
+    [ -z "$model" ] || [ -z "$abbr" ] && return 1
+
+    local map_file
+    map_file="$(_resolve_device_map_path)"
+    [ -z "$map_file" ] && return 1
+
+    local map_dir
+    map_dir="$(dirname -- "$map_file")"
+    mkdir -p "$map_dir" 2>/dev/null || return 1
+
+    if [ ! -f "$map_file" ]; then
+        printf '# 設備流水號縮寫對照表（格式：EXIF 機身型號|檔名縮寫前綴）\n' > "$map_file"
+        printf '# 首次遇到未設定的新設備時，系統會詢問一次欲使用的縮寫並自動寫入此檔，後續同設備自動編號\n' >> "$map_file"
+    elif [ -s "$map_file" ] && [ "$(tail -c 1 "$map_file" | wc -l | tr -d ' ')" -eq 0 ]; then
+        printf '\n' >> "$map_file"
+    fi
+    printf '%s|%s\n' "$model" "$abbr" >> "$map_file"
+}

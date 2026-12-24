@@ -6,16 +6,22 @@ export LIBRARY_DIR="$BASE_DIR/Library"
 export SCRIPT_DIR="$BASE_DIR/Scripts"
 export DATA_DIR="$BASE_DIR/Data"
 export META_DB="$DATA_DIR/photo-meta.db"
+export THEME_MAP="$DATA_DIR/theme-map.conf"
+export DEVICE_MAP="$DATA_DIR/device-map.conf"
 export WORK_DIR="$BASE_DIR/Gallery"
 
 mkdir -p "$DATA_DIR" "$WORK_DIR"
 touch "$META_DB"
+
+source "$LIBRARY_DIR/utils.sh"
+sync_gallery_themes
 
 trap 'echo ""; echo "[提示] 偵測到中斷訊號，請輸入 0 安全離開系統。"' INT
 
 OPTIMIZE_STATUS="$("$SCRIPT_DIR/optimize-photos.sh")"
 GPS_STATUS="$("$SCRIPT_DIR/strip-gps.sh")"
 SYNC_STATUS="$("$SCRIPT_DIR/fix-time.sh")"
+META_SYNC_STATUS="$("$SCRIPT_DIR/sync-meta.sh")"
 
 show_menu() {
     clear
@@ -33,6 +39,7 @@ show_menu() {
     echo "  自動壓縮：$OPTIMIZE_STATUS"
     echo "  定位清除：$GPS_STATUS"
     echo "  時間校準：$SYNC_STATUS"
+    echo "  紀錄同步：$META_SYNC_STATUS"
     echo "----------------------------------------------------------"
     echo "  1. 照片標籤、評分與資訊欄（新增 / 查詢 / 修改 / 刪除）"
     echo "  2. 拍攝習慣分析與篩選（參數表 / ASCII 長條圖 / 條件篩選）"

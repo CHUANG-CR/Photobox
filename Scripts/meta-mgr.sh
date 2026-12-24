@@ -26,34 +26,13 @@ print_table() {
     } | print_centered_table
 }
 
-get_device_prefix() {
-    local m="$1"
-    local ml="${m,,}"
-    if [[ "$ml" == *canon*r50* ]]; then
-        printf '%s' "R50-"
-    elif [[ "$ml" == *ace*pro* ]]; then
-        printf '%s' "ACE-P-"
-    elif [[ "$ml" =~ iphone[[:space:]]+([0-9]+)[[:space:]]+pro ]]; then
-        printf '%s' "${BASH_REMATCH[1]}-P-"
-    elif [[ "$ml" =~ iphone[[:space:]]+([0-9]+) ]]; then
-        printf '%s' "${BASH_REMATCH[1]}-"
-    else
-        printf '%s' ""
-    fi
-}
-
 get_theme_dir() {
-    local t="$1"
-    t="${t#"${t%%[![:space:]]*}"}"
-    t="${t%"${t##*[![:space:]]}"}"
-    local tl="${t,,}"
-    case "$tl" in
-        *人像*|*cosplay*) printf '%s' "Portrait" ;;
-        *載具*)           printf '%s' "Vehicle" ;;
-        *建築*)           printf '%s' "Architecture" ;;
-        *街拍*)           printf '%s' "Street" ;;
-        *)                printf '%s' "" ;;
-    esac
+    local idx
+    [ "${#THEME_DIRS[@]}" -eq 0 ] && load_theme_map
+    idx="$(resolve_theme_index "$1")"
+    if [ "$idx" -ge 0 ]; then
+        printf '%s' "${THEME_DIRS[$idx]}"
+    fi
 }
 
 next_seq_filename() {
@@ -247,8 +226,21 @@ case "$op" in
             echo "[錯誤] 請輸入 1 到 5 之間的整數。"
         done
 
+        load_theme_map
+        theme_hint=""
+        for klist in "${THEME_KEYS[@]}"; do
+            primary_k="${klist%%,*}"
+            primary_k="${primary_k#"${primary_k%%[![:space:]]*}"}"
+            primary_k="${primary_k%"${primary_k##*[![:space:]]}"}"
+            if [ -n "$primary_k" ]; then
+                [ -n "$theme_hint" ] && theme_hint+="/"
+                theme_hint+="$primary_k"
+            fi
+        done
+        theme_hint="${theme_hint:-人像/載具/建築/街拍}"
+
         while true; do
-            read -r -p "分類標籤（主: 人像/載具/建築/街拍；副: Cosplay/夜拍，例: 建築,夜拍）: " tags
+            read -r -p "分類標籤（主: ${theme_hint}；副: Cosplay/夜拍，例: 建築,夜拍）: " tags
             tags="${tags:-$old_tags}"
             tags="${tags:-未分類}"
             if is_safe_field "$tags"; then break; fi
@@ -263,9 +255,35 @@ case "$op" in
         done
 
         echo ""
-        # 1. 先改名流水號（若尚未符合該設備的流水號命名格式）
+        # 1. 先改名流水號（從 Data/device-map.conf 讀取縮寫；首次遇到新設備時詢問並記憶）
         cur_dir="$(dirname -- "$selected_path")"
-        dev_prefix="$(get_device_prefix "$selected_raw_model")"
+        dev_abbr=""
+        if [ -n "$selected_raw_model" ] && [ "$selected_raw_model" != "-" ] && [ "$selected_raw_model" != "未知設備" ]; then
+            dev_abbr="$(lookup_device_prefix "$selected_raw_model")"
+            if [ -z "$dev_abbr" ]; then
+                echo "[新設備] 偵測到尚未設定縮寫的設備：${selected_raw_model}"
+                while true; do
+                    read -r -p "請輸入此設備的檔名縮寫（限英數、'-'、'_'，例: R50；直接按 Enter 暫不改名）: " input_abbr
+                    input_abbr="${input_abbr#"${input_abbr%%[![:space:]]*}"}"
+                    input_abbr="${input_abbr%"${input_abbr##*[![:space:]]}"}"
+                    input_abbr="${input_abbr%-}"
+                    if [ -z "$input_abbr" ]; then
+                        break
+                    elif [[ "$input_abbr" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]]; then
+                        dev_abbr="$input_abbr"
+                        if save_device_prefix "$selected_raw_model" "$dev_abbr"; then
+                            echo "[設定] 已記錄設備縮寫：${selected_raw_model} -> ${dev_abbr}-XX.JPG"
+                        fi
+                        break
+                    else
+                        echo "[錯誤] 縮寫只能包含英文字母、數字、'-' 與 '_'，且需以英數開頭。"
+                    fi
+                done
+            fi
+        fi
+
+        dev_prefix=""
+        [ -n "$dev_abbr" ] && dev_prefix="${dev_abbr}-"
         if [ -n "$dev_prefix" ] && ! [[ "$orig_fname" =~ ^${dev_prefix}[0-9]+\.[Jj][Pp][Ee]?[Gg]$ ]]; then
             new_fname="$(next_seq_filename "$dev_prefix")"
             if [ ! -e "${cur_dir}/${new_fname}" ]; then

@@ -69,6 +69,8 @@ if [ -s "$META_DB" ]; then
     done < "$META_DB"
 fi
 
+load_theme_map
+
 records=()
 while IFS=$'\t' read -r dir fn dt model fl fnum exp iso _w _h _orient; do
     [ -z "$dir" ] && continue; src="${dir}/${fn}"
@@ -76,16 +78,12 @@ while IFS=$'\t' read -r dir fn dt model fl fnum exp iso _w _h _orient; do
         dt="$(file_mtime_fmt "$src" '%Y-%m-%d %H:%M')"
     fi
     rating="${m_rating[$fn]:-0}"
-    tags_lc="${m_tags[$fn],,}"
-    theme_rank=5
-    if [[ "$tags_lc" == *人像* || "$tags_lc" == *cosplay* ]]; then
-        theme_rank=1
-    elif [[ "$tags_lc" == *載具* ]]; then
-        theme_rank=2
-    elif [[ "$tags_lc" == *建築* ]]; then
-        theme_rank=3
-    elif [[ "$tags_lc" == *街拍* ]]; then
-        theme_rank=4
+    first_tag="${m_tags[$fn]%%,*}"
+    t_idx="$(resolve_theme_index "$first_tag")"
+    if [ "$t_idx" -ge 0 ]; then
+        theme_rank=$((t_idx + 1))
+    else
+        theme_rank=999
     fi
 
     records+=("${theme_rank}"$'\t'"${rating}"$'\t'"${dt}"$'\t'"${src}"$'\t'"${fn}"$'\t'"${model}"$'\t'"${fl}"$'\t'"${fnum}"$'\t'"${exp}"$'\t'"${iso}")
