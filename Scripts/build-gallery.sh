@@ -103,8 +103,8 @@ if [ "${#records[@]}" -eq 0 ]; then
     exit 0
 fi
 
-# 排序順序：主題順序（升冪）-> 星等（降冪）-> 拍攝時間（新到舊）-> 檔名（升冪）
-mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k1,1n -k2,2nr -k3,3r -k5,5)
+# 排序順序：星等（降冪）-> 主題順序（升冪）-> 拍攝時間（新到舊）-> 檔名（升冪）
+mapfile -t sorted_records < <(printf '%s\n' "${records[@]}" | sort -t$'\t' -k2,2nr -k1,1n -k3,3r -k5,5)
 
 # 逐張篩選並組裝 HTML 作品卡片寫入暫存檔
 tmp_cards="$(mktemp "${TMPDIR:-/tmp}/photobox.XXXXXX")"
@@ -293,6 +293,9 @@ else
     header { max-width: 1280px; margin: 0 auto; padding: 32px 24px 16px; border-bottom: 1px solid #262c36; }
     header h1 { margin: 0 0 6px; font-size: 1.8rem; }
     header p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .header-notice { margin-top: 8px; font-size: 0.84rem; line-height: 1.6; color: var(--muted); }
+    .header-notice a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(245, 185, 66, 0.4); padding-bottom: 1px; transition: opacity 0.2s ease; }
+    .header-notice a:hover { opacity: 0.85; border-bottom-color: var(--accent); }
     main { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
     .card { background: var(--card); border-radius: 12px; overflow: hidden; border: 1px solid #262c36; display: flex; flex-direction: column; }
     .thumb-wrap { aspect-ratio: 4 / 3; background: #0b0d10; overflow: hidden; cursor: zoom-in; }
@@ -318,6 +321,7 @@ else
   <header>
     <h1>${esc_gtitle}</h1>
     <p>共收錄 ${included} 張作品 · 生成時間：${gen_time} · 點擊照片可放大檢視原圖</p>
+    <p class="header-notice">非商業個人攝影展示 · 交流、合作邀約、原圖索取或入鏡照片撤除申請（請附檔名）請聯繫 <a href="https://www.instagram.com/qiren.zhuang/" target="_blank" rel="noopener noreferrer">Instagram (@qiren.zhuang)</a></p>
   </header>
   <main>
 EOF

@@ -93,7 +93,7 @@ git fetch origin && git checkout origin/main -- photobox.sh Library Scripts && c
 | 4 | `載具` | `Gallery/Vehicle/` |
 
 * **新增自訂分類**：預設僅保留上述四大分類於 `Data/theme-map.conf`。日後只需直接在 `Gallery/` 內**建立新的子資料夾**（例如 `Gallery/Animal/` 或 `Gallery/Food/`），系統啟動或執行時會**自動偵測並寫入 `Data/theme-map.conf`**（常見英文分類名如 `Animal`、`Landscape`、`Food`、`Plant` 等會自動補上中文關鍵字；其他自訂名稱則以資料夾名為預設關鍵字，可再自行編輯該檔增補關鍵字或調整順序）。
-* **網頁排序規則**：依 `Data/theme-map.conf` 由上而下的主題順序（預設 `街拍 → 人像 → 建築 → 載具 → … → 其他`），同主題內依**星等由高到低**、再依**拍攝時間由新到舊**排列。
+* **網頁排序規則**：依**星等由高到低**排列，同星等內依 `Data/theme-map.conf` 由上而下的主題順序（預設 `街拍 → 人像 → 建築 → 載具 → … → 其他`），再依**拍攝時間由新到舊**排列。
 
 ### 設備自動流水號規則
 設備縮寫對照集中記錄於 `Data/device-map.conf`（格式：`EXIF 機身型號|檔名縮寫`），不寫死於腳本中：
