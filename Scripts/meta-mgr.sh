@@ -246,7 +246,7 @@ case "$op" in
                 theme_hint+="$primary_k"
             fi
         done
-        theme_hint="${theme_hint:-人像/載具/建築/街拍}"
+        theme_hint="${theme_hint:-街拍/人像/建築/載具}"
 
         while true; do
             read -r -p "分類標籤（主: ${theme_hint}；副: Cosplay/夜拍，例: 建築,夜拍）: " tags

@@ -46,8 +46,8 @@ fi
 echo ""
 echo "請選擇要收錄的照片範圍："
 echo "  1. 全部照片"
-echo "  2. 喜愛程度5星"
-echo "  3. Canon-R50"
+echo "  2. 排除人像"
+echo "  3. 喜愛程度5星"
 echo "  0. 返回主選單"
 read -r -p "請選擇 [0-3]: " filter_mode
 
@@ -119,16 +119,19 @@ for rec in "${sorted_records[@]}"; do
     title="${m_title[$fn]:-$fn}"
     note="${m_note[$fn]}"
 
-    # 依所選收錄範圍過濾照片（2: 僅 5 星；3: 僅 Canon-R50）
-    if [ "$filter_mode" = "2" ] && [ "$rating" -ne 5 ]; then
-        continue
-    elif [ "$filter_mode" = "3" ]; then
-        if [[ "${model,,}" != *canon*r50* ]] && ! { { [ "$model" = "-" ] || [ -z "$model" ]; } && [[ "${fn,,}" == r50* ]]; }; then
+    rel_path="${src#"$WORK_DIR/"}"
+
+    # 依所選收錄範圍過濾照片（2: 排除人像；3: 僅 5 星）
+    if [ "$filter_mode" = "2" ]; then
+        if [[ "${rel_path,,}" == portrait/* ]] \
+            || { [ "$_theme_rank" -ge 1 ] && [ "$_theme_rank" -le "${#THEME_DIRS[@]}" ] && [ "${THEME_DIRS[$((_theme_rank - 1))],,}" = "portrait" ]; } \
+            || [[ "${tags,,}" == *人像* || "${tags,,}" == *portrait* ]]; then
             continue
         fi
+    elif [ "$filter_mode" = "3" ] && [ "$rating" -ne 5 ]; then
+        continue
     fi
 
-    rel_path="${src#"$WORK_DIR/"}"
     img_url="$(url_encode_path "$rel_path")"
     esc_title="$(html_escape "$title")"
     esc_fn="$(html_escape "$fn")"

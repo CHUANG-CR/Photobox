@@ -425,8 +425,8 @@ load_theme_map() {
     fi
 
     if [ "${#THEME_DIRS[@]}" -eq 0 ]; then
-        THEME_DIRS=("Portrait" "Vehicle" "Architecture" "Street")
-        THEME_KEYS=("人像,Cosplay,portrait" "載具,交通,vehicle" "建築,古蹟,architecture" "街拍,人文,紀實,street")
+        THEME_DIRS=("Street" "Portrait" "Architecture" "Vehicle")
+        THEME_KEYS=("街拍,人文,紀實,street" "人像,Cosplay,portrait" "建築,古蹟,architecture" "載具,交通,vehicle")
     fi
 }
 

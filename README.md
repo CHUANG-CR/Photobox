@@ -25,7 +25,7 @@
    * 繪製橫直圖比例與 ISO 區間／常用焦段／常用光圈 ASCII 長條圖，並支援依 ISO 下限或焦段區間篩選。
    
 3. **靜態網頁相簿更新**（`Scripts/build-gallery.sh`）
-   * 可選擇收錄範圍：**全部照片**、**喜愛程度 5 星**或 **Canon-R50**。
+   * 可選擇收錄範圍：**全部照片**、**排除人像**或 **喜愛程度 5 星**。
    * 直接更新 `Gallery/index.html` 的標題、統計摘要與作品卡片，保留既有 CSS／JS 樣式並支援燈箱放大檢視（`Esc` 關閉）。
 
 ---
@@ -87,13 +87,13 @@ git fetch origin && git checkout origin/main -- photobox.sh Library Scripts && c
 
 | 順序 | 主分類標籤 | 對應資料夾 |
 | :---: | :---: | --- |
-| 1 | `人像` | `Gallery/Portrait/` |
-| 2 | `載具` | `Gallery/Vehicle/` |
+| 1 | `街拍` | `Gallery/Street/` |
+| 2 | `人像` | `Gallery/Portrait/` |
 | 3 | `建築` | `Gallery/Architecture/` |
-| 4 | `街拍` | `Gallery/Street/` |
+| 4 | `載具` | `Gallery/Vehicle/` |
 
 * **新增自訂分類**：預設僅保留上述四大分類於 `Data/theme-map.conf`。日後只需直接在 `Gallery/` 內**建立新的子資料夾**（例如 `Gallery/Animal/` 或 `Gallery/Food/`），系統啟動或執行時會**自動偵測並寫入 `Data/theme-map.conf`**（常見英文分類名如 `Animal`、`Landscape`、`Food`、`Plant` 等會自動補上中文關鍵字；其他自訂名稱則以資料夾名為預設關鍵字，可再自行編輯該檔增補關鍵字或調整順序）。
-* **網頁排序規則**：依 `Data/theme-map.conf` 由上而下的主題順序（預設 `人像 → 載具 → 建築 → 街拍 → … → 其他`），同主題內依**星等由高到低**、再依**拍攝時間由新到舊**排列。
+* **網頁排序規則**：依 `Data/theme-map.conf` 由上而下的主題順序（預設 `街拍 → 人像 → 建築 → 載具 → … → 其他`），同主題內依**星等由高到低**、再依**拍攝時間由新到舊**排列。
 
 ### 設備自動流水號規則
 設備縮寫對照集中記錄於 `Data/device-map.conf`（格式：`EXIF 機身型號|檔名縮寫`），不寫死於腳本中：
@@ -114,10 +114,10 @@ Photobox/
 │   └── device-map.conf      # 設備流水號縮寫對照表
 ├── Gallery/
 │   ├── index.html           # 靜態網頁相簿（支援燈箱放大）
+│   ├── Street/              # 街拍作品
 │   ├── Portrait/            # 人像作品
-│   ├── Vehicle/             # 載具作品
 │   ├── Architecture/        # 建築作品
-│   └── Street/              # 街拍作品
+│   └── Vehicle/             # 載具作品
 ├── Library/
 │   └── utils.sh             # 共用驗證、內建 EXIF 解析、編碼與置中表格函式
 └── Scripts/
